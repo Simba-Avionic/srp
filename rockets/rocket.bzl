@@ -4,7 +4,7 @@ Rakieta to flaga builda (nie platforma): --config=r8 / --config=rurku (.bazelrc:
 W pakiecie lezy jeden plik na rakiete, np.:
     engine_reactions_R8.cpp, engine_reactions_Rurku.cpp  - rocket_file("engine_reactions.cpp") w srcs
     config_R8.json,          config_Rurku.json           - rocket_config() -> config.json
-Bez flagi rakiety (build hosta, UT, build_all) brany jest R8.
+Bez flagi rakiety (build hosta, UT, build_all) brany jest Rurku (DEFAULT_ROCKET).
 """
 
 # config_setting rakiety -> nazwa rakiety w nazwach plikow

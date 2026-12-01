@@ -23,23 +23,23 @@ constraint_value(
     constraint_setting = ":board",
 )
 
-# --config=bbb-EB_V2
+# --config=EB_V2
 platform(
     name = "bbb_eb_v2",
     constraint_values = [":eb_v2"],
     parents = ["@srp_platform//bazel/platforms:bbb"],
 )
 
-# --config=bbb-LB_V1
+# --config=LB_V1
 platform(
     name = "bbb_lb_v1",
     constraint_values = [":lb_v1"],
     parents = ["@srp_platform//bazel/platforms:bbb"],
 )
 
-# --config=UB_v1
+# --config=UB_V1
 platform(
-    name = "rpi_UB_v1",
+    name = "rpi_ub_v1",
     constraint_values = [":ub_v1"],
     parents = ["@srp_platform//bazel/platforms:rpi_zero2w"],
 )

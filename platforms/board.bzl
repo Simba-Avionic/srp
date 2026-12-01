@@ -1,8 +1,8 @@
 """Pliki konfiguracyjne zalezne od plytki (wersji PCB).
 
 W pakiecie aplikacji / MW lezy jeden plik na plytke:
-    config_BbbEbV2.json   - --config=bbb-EB_V2
-    config_BbbLbV1.json   - --config=bbb-LB_V1
+    config_BbbEbV2.json   - --config=EB_V2
+    config_BbbLbV1.json   - --config=LB_V1
 board_config() wybiera plik wybranej plytki i wydaje go jako config.json (tak go czyta aplikacja).
 Bez wybranej plytki (build hosta, UT, build_all) brany jest BbbEbV2.
 """
