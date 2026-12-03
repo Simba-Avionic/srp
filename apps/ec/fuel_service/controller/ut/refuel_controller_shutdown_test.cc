@@ -175,10 +175,10 @@ TEST(RefuelControllerShutdownTest, DestructionOfIdleControllerIsPrompt) {
 }
 
 // (c) Destruction while waiting for pressure in handlePressureTest / handleRefuelling:
-// prompt and without any valve command.
+// prompt; the only valve command is the GS main close sent after the join (S-A3-02).
 class RefuelControllerShutdownInStateTest : public ::testing::TestWithParam<uint8_t> {};
 
-TEST_P(RefuelControllerShutdownInStateTest, DestructionIsPromptAndSendsNoValveCommand) {
+TEST_P(RefuelControllerShutdownInStateTest, DestructionIsPromptAndOnlyClosesGsMain) {
     const uint8_t wait_for_command = GetParam();
     EventLog log;
     std::promise<void> reached;
@@ -208,8 +208,9 @@ TEST_P(RefuelControllerShutdownInStateTest, DestructionIsPromptAndSendsNoValveCo
     ASSERT_EQ(destroyed.wait_for(kMaxStopTime), std::future_status::ready);
 
     const auto events = log.Events();
-    ASSERT_EQ(events.size(), commands_before + 1);
-    EXPECT_EQ(events.back(), "destructor_returned") << "valve command sent during destruction";
+    ASSERT_EQ(events.size(), commands_before + 2);
+    EXPECT_EQ(events[commands_before], "main_valve") << "unexpected valve command during destruction";
+    EXPECT_EQ(events.back(), "destructor_returned");
 }
 
 namespace {
