@@ -23,3 +23,15 @@ cc_binary(
         "//core/rocket_machine_state:rocket_state_base",
     ],
 )
+
+exports_files(
+    [
+        "engine_app.cpp",
+        "engine_app.hpp",
+        "engine_reactions_R8.cpp",
+        "engine_reactions_Rurku.cpp",
+        "service.cpp",
+        "service.hpp",
+    ],
+    visibility = ["//apps/ec/engine_service/ut:__pkg__"],
+)
