@@ -16,6 +16,7 @@
 #include <sstream>
 #include <iomanip>
 #include "apps/ec/env_service/env_service.hpp"
+#include "apps/ec/env_service/int16_saturate.hpp"
 #include "core/common/condition.h"
 #include "ara/log/log.h"
 #include "srp/env/EnvAppSkeleton.h"
@@ -211,6 +212,7 @@ void EnvService::GenericPressureLoop(
             const std::string& label,
             auto& eventIpc,
             auto& eventUdp) {
+    bool out_of_range_reported = false;
     while (!token.stop_requested()) {
         auto start = std::chrono::steady_clock::now();
         std::optional<float> pressValue;
@@ -226,8 +228,17 @@ void EnvService::GenericPressureLoop(
             ss << std::fixed << std::setprecision(2) << val;
             ara::log::LogWarn() << "Receive new " << label << ": " << ss.str() << " Bar";
 
+            bool saturated = false;
             const auto encoded_val =
-                static_cast<int16_t>(val * kPressure_sensor_multiplicator);
+                SaturateToInt16(val * kPressure_sensor_multiplicator, &saturated);
+            if (!saturated) {
+                out_of_range_reported = false;
+            } else if (!out_of_range_reported) {
+                // warn once per excursion, the loop runs every 50 ms
+                out_of_range_reported = true;
+                ara::log::LogWarn() << label << " out of int16 range, value saturated: "
+                                    << ss.str() << " Bar";
+            }
             {
                 std::lock_guard lock(service_mtx_);
                 eventIpc.Update(encoded_val);
