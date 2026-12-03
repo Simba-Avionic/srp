@@ -21,10 +21,11 @@ namespace core {
 template <typename T, uint16_t maxsize = 0>
 class WaitQueue final {
  private:
-  std::mutex m;
-  std::mutex add_mutex;
+  // m guards q in every method; the predicate is checked and the wait entered under the same mutex, so a Push
+  // can not slip in between (no lost wake-up). condition_variable_any wakes the wait on stop_requested() itself.
+  mutable std::mutex m;
   std::queue<T> q{};
-  std::condition_variable cv;
+  std::condition_variable_any cv;
 
  public:
   WaitQueue(/* args */) = default;
@@ -32,71 +33,54 @@ class WaitQueue final {
   WaitQueue(const WaitQueue&&) = delete;
   ~WaitQueue() = default;
   bool IsEmpty() const {
+    std::lock_guard<std::mutex> guard(m);
     return q.empty();
   }
   bool Push(T obj) {
     bool flag = true;
-    std::lock_guard<std::mutex> guard(add_mutex);
-    if (static_cast<uint16_t>(q.size()) >= maxsize && maxsize != 0) {
-      q.pop();
-      flag = false;
+    {
+      std::lock_guard<std::mutex> guard(m);
+      if (static_cast<uint16_t>(q.size()) >= maxsize && maxsize != 0) {
+        q.pop();
+        flag = false;
+      }
+      q.push(std::move(obj));
     }
-    q.push(std::move(obj));
     cv.notify_one();
     return flag;
   }
   std::optional<T> Get(const std::stop_token& stoken) noexcept {
-    if (q.empty()) {
-      const std::stop_callback stop_wait{stoken, [this]() { this->cv.notify_one(); }};
-      std::unique_lock lk(m);
-      cv.wait(lk, [this, &stoken] {
-        return !q.empty() || stoken.stop_requested();
-      });
-      if (stoken.stop_requested()) {
-        return std::nullopt;
-      }
+    std::unique_lock lk(m);
+    if (!cv.wait(lk, stoken, [this] { return !q.empty(); })) {
+      return std::nullopt;
     }
-    std::lock_guard<std::mutex> guard(add_mutex);
     auto o = q.front();
     q.pop();
     return o;
   }
   std::optional<T> GetWithoutRemove(const std::stop_token& stoken) noexcept {
-    if (q.empty()) {
-      const std::stop_callback stop_wait{stoken, [this]() { this->cv.notify_one(); }};
-      std::unique_lock lk(m);
-      cv.wait(lk, [this, &stoken] {
-        return !q.empty() || stoken.stop_requested();
-      });
-      if (stoken.stop_requested()) {
-        return std::nullopt;
-      }
+    std::unique_lock lk(m);
+    if (!cv.wait(lk, stoken, [this] { return !q.empty(); })) {
+      return std::nullopt;
     }
-    std::lock_guard<std::mutex> guard(add_mutex);
     return q.front();
   }
 
   T Get() noexcept {
-    if (q.empty()) {
-      std::unique_lock lk(m);
-      cv.wait(lk, [this] { return !q.empty(); });
-    }
-    std::lock_guard<std::mutex> guard(add_mutex);
+    std::unique_lock lk(m);
+    cv.wait(lk, [this] { return !q.empty(); });
     auto o = q.front();
     q.pop();
     return o;
   }
   T GetWithoutRemove() noexcept {
-    if (q.empty()) {
-      std::unique_lock lk(m);
-      cv.wait(lk, [this] { return !q.empty(); });
-    }
-    std::lock_guard<std::mutex> guard(add_mutex);
+    std::unique_lock lk(m);
+    cv.wait(lk, [this] { return !q.empty(); });
     return q.front();
   }
 
   void Remove() {
-    std::lock_guard<std::mutex> guard(add_mutex);
+    std::lock_guard<std::mutex> guard(m);
     q.pop();
   }
 };
