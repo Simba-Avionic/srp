@@ -31,3 +31,14 @@ cc_binary(
         ":fuel_config_reader",
     ],
 )
+
+filegroup(
+    name = "fuel_app_srcs",
+    srcs = [
+        "fuel_app.cpp",
+        "fuel_app.hpp",
+        "service.cpp",
+        "service.hpp",
+    ],
+    visibility = ["//apps/ec/fuel_service/ut:__pkg__"],
+)

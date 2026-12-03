@@ -512,6 +512,16 @@ template <typename T, size_t N> class MovingAveragePredictor {
         if (refueling_thread.joinable()) {
             refueling_thread.join();
         }
+
+        // The worker is joined, so no other valve command can follow. A sequence interrupted by
+        // shutdown may have left the GS main valve open: close only that valve (no dump/vent).
+        const auto last_state = state.load();
+        if ((last_state == RefuelingState_t::PRESSURE_TEST || last_state == RefuelingState_t::REFUELING ||
+             last_state == RefuelingState_t::TANKING_COMPLETE) && set_gs_main_valve_position) {
+            set_gs_main_valve_position(kGS_valve_position_closed);
+            ara::log::LogWarn() << "FuelService shutdown during " << to_string(last_state)
+                << ", GS main closed. Tank: " << config.tank_name;
+        }
     }
 
 }  // namespace apps
