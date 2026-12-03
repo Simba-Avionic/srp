@@ -11,3 +11,5 @@ config_setting(
         "build_mode": "ut",
     },
 )
+
+exports_files(["WORKSPACE"])
