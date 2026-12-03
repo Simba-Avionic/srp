@@ -11,6 +11,7 @@
 #ifndef APPS_EC_ENGINE_SERVICE_ENGINE_APP_HPP_
 #define APPS_EC_ENGINE_SERVICE_ENGINE_APP_HPP_
 
+#include <atomic>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -42,6 +43,8 @@ class EngineApp final : public ara::exec::AdaptiveApplication {
   gpio::GPIOController gpio_;
   std::vector<ArmPinConfig_t> arm_pins_id;
   std::shared_ptr<PrimerServiceHandler> primer_handler_;
+  // last primeStatusEvent value (primer::PrimerState_t); kUNKNOWN (0) until the first event
+  std::atomic<uint8_t> primer_status_{0};
   std::shared_ptr<ServoServiceHandler> servo_handler_;
   std::shared_ptr<FileLoggerAppHandler> logger_handler_;
   FileLoggerAppProxy logger_proxy;
@@ -81,6 +84,11 @@ class EngineApp final : public ara::exec::AdaptiveApplication {
    * @brief Close the oxidizer main, PF vent and PF main valves (used by OnAbort and by the launch sequence safeguard, blocking ~0.4 s)
    */
   void CloseValves();
+
+  /**
+   * @brief Requirements for entering a state; LAUNCH needs the primer reported as kCONNECTED (S-A4-02)
+   */
+  bool StateRequirementsMet(core::rocketState::RocketState_t state);
 
   /**
    * @brief Update IPC and UDP state of State

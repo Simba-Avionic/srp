@@ -55,10 +55,16 @@ void EngineApp::OnLaunch() {
   ara::log::LogInfo() << "EngineApp::OnLaunch: Launch initiated - starting async launch sequence";
   std::thread([this]() {
     auto res = this->primer_handler_->StartPrime();
-    // if (!res.HasValue()) {
-    //   ara::log::LogError() << "Invalid request to MW:GPIOService";
-    //   return;
-    // }
+    if (!res.HasValue() || !res.Value()) {
+      // S-A4-02: no ignition -> do not open the valves and go back to ARM (not ABORT, user decision)
+      ara::log::LogError() << "EngineApp::OnLaunch: StartPrime failed, launch sequence stopped, closing valves, "
+                              "back to ARM";
+      this->CloseValves();
+      if (!state_ctr->RevertLaunchToArm()) {
+        ara::log::LogError() << "EngineApp::OnLaunch: LAUNCH -> ARM rejected after the failed StartPrime";
+      }
+      return;
+    }
     std::this_thread::sleep_for(std::chrono::milliseconds(1000));
     servo_handler_->SetPressureFeedVentValve(1);
     std::this_thread::sleep_for(std::chrono::milliseconds(450));

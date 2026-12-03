@@ -35,6 +35,19 @@ namespace {
         {RocketState_t::DROP,                     {RocketState_t::TOUCHDOWN}},
         {RocketState_t::CONNECTION_LOST,          {RocketState_t::DISARM, RocketState_t::ABORT}}
     };
+// S-A4-02: transitions allowed only through RevertLaunchToArm() (failed ignition), never through SetState()
+static const std::unordered_map<RocketState_t, std::vector<RocketState_t>> launch_fallback_transitions = {
+    {RocketState_t::LAUNCH,                   {RocketState_t::ARM}}
+};
+
+bool Contains(const std::unordered_map<RocketState_t, std::vector<RocketState_t>>& transitions,
+              const RocketState_t actual_state, const RocketState_t req_state) {
+    auto it = transitions.find(actual_state);
+    if (it == transitions.end()) {
+        return false;
+    }
+    return std::find(it->second.begin(), it->second.end(), req_state) != it->second.end();
+}
 }  // namespace
 
 void RocketStateController::RegisterCallback(RocketState_t state, StateCallback cb) {
@@ -60,14 +73,7 @@ RocketStateController::RocketStateController():
 }
 
 bool RocketStateController::TransitionAllowed(const RocketState_t actual_state, const RocketState_t req_state) {
-    auto it = allowed_transitions.find(actual_state);
-    if (it == allowed_transitions.end()) {
-        return false;
-    }
-    if (std::find(it->second.begin(), it->second.end(), req_state) == it->second.end()) {
-        return false;
-    }
-    return true;
+    return Contains(allowed_transitions, actual_state, req_state);
 }
 
 void RocketStateController::RegisterOnStateChangeCallback(OnStateChangeCallback cb) {
@@ -86,6 +92,14 @@ void RocketStateController::RegisterRequirementsCallback(ChangeRequestCallback c
 }
 
 bool RocketStateController::SetState(const RocketState_t state) {
+    return ChangeState(state, false);
+}
+
+bool RocketStateController::RevertLaunchToArm() {
+    return ChangeState(RocketState_t::ARM, true);
+}
+
+bool RocketStateController::ChangeState(const RocketState_t state, const bool launch_fallback) {
     StateCallback state_cb;
     OnStateChangeCallback change_cb;
     {
@@ -94,7 +108,9 @@ bool RocketStateController::SetState(const RocketState_t state) {
             logger_.LogInfo() << "Requested change to same state: " << core::rocketState::to_string(state);
             return false;
         }
-        if (!TransitionAllowed(this->actual_state, state)) {
+        const bool allowed = launch_fallback ? Contains(launch_fallback_transitions, this->actual_state, state)
+                                             : TransitionAllowed(this->actual_state, state);
+        if (!allowed) {
             logger_.LogWarn() << "Transition from: " << core::rocketState::to_string(actual_state) <<
                                 " To state: " << core::rocketState::to_string(state) << " rejected";
             return false;

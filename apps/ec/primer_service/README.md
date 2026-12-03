@@ -66,7 +66,7 @@ Powrót pinu na LOW po 2500 ms wykonuje `gpio_server` (impuls `time_period`). Po
 | DID write z niepustym payloadem | `kInvalidMessageLengthFormat` |
 | DID write poprawny | zawsze sukces UDS — wynik `EnablePrimer()` jest ignorowany |
 | DID read | `kSubFunctionNotSupported` |
-| `Engine` | wynik `StartPrime` jest ignorowany przez `engine_service` |
+| `Engine` | `engine_service` subskrybuje `primeStatusEvent` (LAUNCH tylko przy `kCONNECTED`); błąd lub `false` z `StartPrime` zamyka zawory i cofa stan do ARM |
 
 ## API SOME/IP
 

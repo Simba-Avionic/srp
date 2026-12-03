@@ -95,8 +95,9 @@ stateDiagram-v2
 | brak configu / `arm_pins` | `Initialize` zwraca 1 — aplikacja nie startuje |
 | brak Servo lub Primer po 20 s | `LogFatal`, `Initialize` zwraca 1 |
 | `SetMode(ARM)` bez handlerów Primer/Servo | odrzucone (`false`), `LogError` |
+| `SetMode(LAUNCH)`, gdy ostatni `primeStatusEvent` ≠ `kCONNECTED` (także brak eventu) | odrzucone (`false`), stan zostaje ARM, `LogWarn` z powodem |
 | błąd GPIO w `OnArm` / `OnApogee` / `OnDisarm` | `LogError` z nazwą pinu, pozostałe piny nadal obsługiwane |
-| `StartPrime` w LAUNCH | wynik ignorowany (sprawdzenie zakomentowane), sekwencja trwa dalej |
+| `StartPrime` w LAUNCH zwraca błąd lub `false` | `LogError`, zawory zamknięte (`CloseValves`), stan cofnięty LAUNCH → ARM (`RevertLaunchToArm`, nie ABORT); zawory nie są otwierane, brak FLIGHT |
 | ABORT bez SecServo lub Servo | `OnAbort` kończy się bez żadnej akcji |
 | nieudany heartbeat | `Warn`, bez skutku na stan |
 | LAUNCH → po 7 s `SetState(ABORT)` | wykonywane bezwarunkowo; odrzucone przez tabelę przejść, jeśli stan to np. DISARM |

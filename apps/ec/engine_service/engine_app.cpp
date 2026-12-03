@@ -34,6 +34,7 @@ namespace {
   static constexpr auto kInit_max_intervals =   20;
   static constexpr auto kPrimerDelay =          4000;
   static constexpr auto kHeartBeatPinID =       1;
+static constexpr uint8_t kPrimerConnected =   2;  // primer::PrimerState_t::kCONNECTED (primeStatusEvent)
   using RocketState_t = core::rocketState::RocketState_t;
 }  // namespace
 
@@ -80,6 +81,27 @@ EngineApp::EngineApp():
       primer_handler_{nullptr}, servo_handler_{nullptr}, main_handler{nullptr}, logger_handler_{nullptr},
       sec_servo_handler_{nullptr} {
   ara::log::LogDebug() << "EngineApp constructor: Initializing EngineApp instance";
+}
+
+bool EngineApp::StateRequirementsMet(RocketState_t state) {
+  switch (state) {
+    case RocketState_t::ARM:
+      if ((primer_handler_ == nullptr || servo_handler_ == nullptr)) {
+        ara::log::LogError() << "Invalid pointer to Primer or Servo";
+        return false;
+      }
+      break;
+    case RocketState_t::LAUNCH:
+      if (primer_status_ != kPrimerConnected) {
+        ara::log::LogWarn() << "EngineApp: LAUNCH rejected, primer not CONNECTED (primeStatus="
+                            << static_cast<int>(primer_status_.load()) << ")";
+        return false;
+      }
+      break;
+    default:
+      break;
+  }
+  return true;
 }
 
 int EngineApp::Run(const std::stop_token& token) {
@@ -130,17 +152,7 @@ int EngineApp::Initialize(const std::map<ara::core::StringView, ara::core::Strin
   this->arm_pins_id = std::move(arm_pins.value());
   state_ctr = core::rocketState::RocketStateController::GetInstance();
   state_ctr->RegisterRequirementsCallback([this](RocketState_t state) {
-    switch (state) {
-      case RocketState_t::ARM:
-        if ((primer_handler_ == nullptr || servo_handler_ == nullptr)) {
-          ara::log::LogError() << "Invalid pointer to Primer or Servo";
-          return false;
-        }
-        break;
-      default:
-        break;
-    }
-    return true;
+    return this->StateRequirementsMet(state);
   });
   state_ctr->RegisterOnStateChangeCallback([this](RocketState_t state) {
         this->OnStateChange(state);
@@ -204,6 +216,14 @@ int EngineApp::Initialize(const std::map<ara::core::StringView, ara::core::Strin
   primer_proxy.StartFindService([this](auto handler) {
     ara::log::LogDebug() << "EngineApp::Initialize: Primer service handler found";
     this->primer_handler_ = handler;
+    // S-A4-02: the primer state gates ARM -> LAUNCH
+    handler->primeStatusEvent.SetReceiveHandler([this, handler]() {
+      auto res = handler->primeStatusEvent.GetNewSamples();
+      if (res.HasValue()) {
+        this->primer_status_ = res.Value();
+      }
+    });
+    handler->primeStatusEvent.Subscribe(1);
   });
   logger_proxy.StartFindService([this](auto handler) {
     ara::log::LogDebug() << "EngineApp::Initialize: Logger service handler found";

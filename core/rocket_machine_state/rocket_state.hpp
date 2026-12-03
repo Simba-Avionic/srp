@@ -104,6 +104,8 @@ class RocketStateController {
 
 
     static bool TransitionAllowed(const RocketState_t actual_stete, const RocketState_t req_state);
+    bool ChangeState(const RocketState_t state, const bool launch_fallback);
+
  public:
     void RegisterRequirementsCallback(ChangeRequestCallback cb);
     void RegisterCallback(RocketState_t state, StateCallback cb);
@@ -111,6 +113,11 @@ class RocketStateController {
     static std::shared_ptr<RocketStateController> GetInstance();
     RocketState_t GetState();
     bool SetState(const RocketState_t state);
+    /**
+     * @brief LAUNCH -> ARM after a failed ignition (S-A4-02); the only way to leave LAUNCH other than FLIGHT,
+     *        SetState(ARM) from LAUNCH stays rejected
+     */
+    bool RevertLaunchToArm();
     RocketStateController();
 };
 
