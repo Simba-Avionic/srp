@@ -25,3 +25,14 @@ cc_binary(
         "//mw/gpio_server/controller:gpio_controller",
     ],
 )
+
+exports_files(
+    [
+        "logger_builder.hpp",
+        "logger_did.hpp",
+        "logger_service.cpp",
+        "logger_service.hpp",
+        "service.hpp",
+    ],
+    visibility = ["//apps/ec/logger_service/tests:__pkg__"],
+)
