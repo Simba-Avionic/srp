@@ -79,7 +79,6 @@ class RefuelController final {
  private:
     std::atomic<RefuelingState_t> state{RefuelingState_t::INIT};
 
-    std::jthread refueling_thread;
     std::mutex cv_mtx_;
     std::condition_variable cv;
     std::atomic<bool> running{false};
@@ -125,6 +124,11 @@ class RefuelController final {
     void OnRocketMassReceived(int16_t val);
 
     ~RefuelController();
+
+ private:
+    // Declared last so it is destroyed first: request_stop() + join() run while every member
+    // used by RefuelingLoop (cv, mutex, config, timeouts, valve callbacks) is still alive.
+    std::jthread refueling_thread;
 };
 
 }  // namespace apps
