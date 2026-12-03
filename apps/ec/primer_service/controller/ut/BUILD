@@ -15,3 +15,14 @@ cc_test(
         "//apps/ec/primer_service/controller:primer_controller",
     ],
 )
+
+cc_test(
+    name = "test_primer_fired_state",
+    srcs = ["test_primer_fired_state.cc"],
+    deps = [
+        "@com_google_googletest//:gtest_main",
+        "//apps/ec/primer_service/controller:primer_controller",
+        "//communication-core/sockets/mock:mock_socket",
+        "//mw/i2c_service/controller/mock:mock_i2c_controller",
+    ],
+)
