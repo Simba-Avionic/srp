@@ -62,3 +62,12 @@ cc_test(
         "//core/uart:mock_uart",
     ],
 )
+
+cc_test(
+    name = "state_change_approver_test",
+    srcs = ["state_change_approver_test.cc"],
+    deps = [
+        "@com_google_googletest//:gtest_main",
+        "//apps/ec/radio_service:state_change_approver",
+    ],
+)
