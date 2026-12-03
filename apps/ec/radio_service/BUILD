@@ -22,6 +22,8 @@ cc_binary(
     visibility = ["//visibility:public"],
 )
 
+exports_files(["radio_app.cc", "radio_app.h"], visibility = ["//apps/ec/radio_service/ut:__pkg__"])
+
 cc_library(
     name = "gs_hb_guider",
     srcs = ["gs_hb_guider.cpp"],
