@@ -52,3 +52,33 @@ cc_test(
         "@com_google_googletest//:gtest_main",
     ],
 )
+
+# WaitQueue lost wake-up / data race (S-A8-01); runs without a sanitizer
+cc_test(
+    name = "wait_queue_race_test",
+    srcs = ["wait_queue_race_test.cc"],
+    deps = [
+        "//core/common:wait_queue",
+        "@com_google_googletest//:gtest_main",
+    ],
+    size = "medium",
+)
+
+# Same test built with ThreadSanitizer (reports the data race on std::queue). Not part of //..., unittest.sh
+# or coverage.sh (they list cc_test targets explicitly, so this is a cc_binary, not a cc_test). Run:
+#   bazel run --define build_mode=ut //core/ut:wait_queue_race_tsan
+cc_binary(
+    name = "wait_queue_race_tsan",
+    testonly = True,
+    srcs = ["wait_queue_race_test.cc"],
+    copts = ["-fsanitize=thread"],
+    linkopts = ["-fsanitize=thread"],
+    tags = [
+        "manual",
+        "tsan",
+    ],
+    deps = [
+        "//core/common:wait_queue",
+        "@com_google_googletest//:gtest_main",
+    ],
+)
