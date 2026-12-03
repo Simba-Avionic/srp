@@ -43,3 +43,12 @@ cc_test(
         "//apps/ec/radio_service:gs_hb_guider",
     ],
 )
+
+cc_test(
+    name = "test_event_data_computer_temp",
+    srcs = ["test_event_data_computer_temp.cc"],
+    deps = [
+        "@com_google_googletest//:gtest_main",
+        "//apps/ec/radio_service:event_data",
+    ],
+)

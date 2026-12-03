@@ -85,7 +85,7 @@ class EventData {
   void SetTemp(const uint8_t index, const int16_t res);
 
   computer_telemetry_t GetComputerTelemetry(const BoardType_e BoardType);
-  void SetComputerTemp(const BoardType_e BoardType, const uint8_t temp, const uint8_t index);
+  void SetComputerTemp(const BoardType_e BoardType, const uint8_t index, const int16_t temp);
   void SetComputerCpuUsage(const BoardType_e BoardType, const uint8_t cpu_usage);
   void SetComputerMemUsage(const BoardType_e BoardType, const uint8_t mem_usage);
 

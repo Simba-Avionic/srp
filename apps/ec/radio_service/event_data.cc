@@ -72,17 +72,19 @@ std::shared_ptr<EventData> EventData::GetInstance() {
       return mb_telemetry.get();
     }
   }
-  void EventData::SetComputerTemp(const BoardType_e BoardType, const uint8_t temp, const uint8_t index) {
+  void EventData::SetComputerTemp(const BoardType_e BoardType, const uint8_t index, const int16_t temp) {
     if (index >= 3) {
         return;
     }
+    // telemetry field is uint8_t: saturate instead of wrapping around
+    const uint8_t value = static_cast<uint8_t>(std::clamp<int16_t>(temp, 0, 255));
     if (BoardType == BoardType_e::EB) {
       eb_telemetry.update([&](auto& telemetry) {
-        telemetry.temps[index] = temp;
+        telemetry.temps[index] = value;
       });
     } else if (BoardType == BoardType_e::MB) {
       mb_telemetry.update([&](auto& telemetry) {
-        telemetry.temps[index] = temp;
+        telemetry.temps[index] = value;
       });
     }
   }
