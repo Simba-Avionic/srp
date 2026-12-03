@@ -8,3 +8,14 @@ cc_test(
         "//apps/ec/fuel_service/controller:refuel_controller",
     ],
 )
+
+cc_test(
+    name = "test_worker_join",
+    size = "small",
+    srcs = ["test_worker_join.cc"],
+    visibility = ["//visibility:public"],
+    deps = [
+        "@com_google_googletest//:gtest_main",
+        "//apps/ec/fuel_service/controller:refuel_controller",
+    ],
+)
