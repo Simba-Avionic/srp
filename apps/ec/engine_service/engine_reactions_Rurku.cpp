@@ -33,6 +33,10 @@ void EngineApp::OnDisarm() {
       ara::log::LogError() << "cant disarm pin: " << pin.name;
     }
   }
+  if (servo_handler_ == nullptr) {
+    ara::log::LogError() << "EngineApp::OnDisarm: ServoService handler is nullptr, vent/dump valves not closed";
+    return;
+  }
   servo_handler_->SetOxidizerVentValve(0);
   servo_handler_->SetOxidizerDumpValve(0);
 }
