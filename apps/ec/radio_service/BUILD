@@ -7,6 +7,7 @@ cc_binary(
         "//deployment/apps/radio_app:ara",
         ":radio_controller",
         ":gs_hb_guider",
+        ":state_change_approver",
         "//core/timestamp:timestamp_controller",
         "@srp_platform//ara/log",
         "//apps/fc/main_service:MainService",
@@ -21,8 +22,6 @@ cc_binary(
     ],
     visibility = ["//visibility:public"],
 )
-
-exports_files(["radio_app.cc", "radio_app.h"], visibility = ["//apps/ec/radio_service/ut:__pkg__"])
 
 cc_library(
     name = "gs_hb_guider",
@@ -99,4 +98,13 @@ cc_library(
         "//core/rocket_machine_state:rocket_state_base",
     ],
     visibility = ["//visibility:public"],
+)
+
+cc_library(
+    name = "state_change_approver",
+    hdrs = ["state_change_approver.h"],
+    visibility = ["//visibility:public"],
+    deps = [
+        "//core/rocket_machine_state:rocket_state_base",
+    ],
 )
