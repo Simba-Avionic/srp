@@ -29,7 +29,8 @@ using srp::core::uart::UartConfig;
 namespace {
 // MAVLink v1 heartbeat (sysid 255, compid 190), 17 bytes
 const std::vector<uint8_t> kHeartbeat{0xfe, 0x09, 0x00, 0xff, 0xbe, 0x00, 0x00, 0x00, 0x00, 0x00,
-                                      0x06, 0x08, 0x00, 0x04, 0x03, 0x49, 0x21};
+                                      0x06, 0x08, 0x00, 0x04, 0x03, 0x49, 0x21
+};
 constexpr int kFrames = 17;      // 17 * 17 = 289 B
 constexpr size_t kReadSize = 300;  // 289 B of frames + 11 B of zero padding
 
