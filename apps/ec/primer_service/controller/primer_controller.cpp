@@ -104,7 +104,7 @@ void PrimerController::VerifyPrimerConection() {
     if (previous_state != next_state) {
         prim_logger.LogInfo() << "Primer state changed from " << PrimerStateToString(previous_state)
                               << " to " << PrimerStateToString(next_state)
-                              << " (ADC voltage: " << voltage.value() << " mV)";
+                              << " (ADC voltage: " << voltage.value() * 1000.0f << " mV)";
     }
 }
 
