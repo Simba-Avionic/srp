@@ -12,6 +12,8 @@
 #define APPS_EC_PRIMER_SERVICE_CONTROLLER_PRIMER_CONTROLLER_HPP_
 
 #include <atomic>
+#include <chrono>  // NOLINT
+#include <mutex>  // NOLINT
 #include <string>
 #include <vector>
 #include <utility>
@@ -58,6 +60,10 @@ class PrimerController {
   i2c::ADS7828 adc_;
   // consecutive failed ADC reads (F-05); reset by the first successful read
   std::atomic<uint8_t> consecutive_read_errors_{0};
+  // serializes the FIRED latch: EnablePrimer() (check + pulse + latch) vs ClearFired()
+  std::mutex fire_mutex_;
+  // end of the last igniter pulse (start of the shot + active_time_ms); guarded by fire_mutex_
+  std::chrono::steady_clock::time_point fire_pulse_end_{};
 
  public:
   PrimerController();
@@ -72,6 +78,12 @@ class PrimerController {
   /// @param result optional, set to the reason when the primer was not fired
   bool EnablePrimer(const bool auto_disable = true, PrimerFireResult_t* result = nullptr);
   bool DisablePrimer();
+  /**
+   * @brief Clear the latched kFIRED state (rocket returned to DISARM). Sends no GPIO command.
+   * @return true when the state is not FIRED afterwards (cleared or nothing to clear),
+   *         false when the igniter pulse of the last shot is still in progress (state untouched)
+   */
+  bool ClearFired();
   PrimerState_t GetPrimerState() const noexcept;
   void VerifyPrimerConection();
 };

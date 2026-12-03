@@ -186,11 +186,32 @@ bool PrimerController::DisablePrimer() {
     return true;
 }
 
+bool PrimerController::ClearFired() {
+    std::lock_guard<std::mutex> lock(fire_mutex_);
+    if (primerState != PrimerState_t::kFIRED) {
+        prim_logger.LogDebug() << "ClearFired: nothing to clear, state is "
+                               << PrimerStateToString(primerState.load());
+        return true;
+    }
+    if (std::chrono::steady_clock::now() < fire_pulse_end_) {
+        prim_logger.LogWarn() << "ClearFired rejected: igniter pulse still in progress";
+        return false;
+    }
+    primerState = PrimerState_t::kUNKNOWN;  // continuity is re-measured by VerifyPrimerConection()
+    prim_logger.LogInfo() << "FIRED state cleared";
+    return true;
+}
+
 bool PrimerController::EnablePrimer(const bool auto_disable, PrimerFireResult_t* result) {
     PrimerFireResult_t unused_result;
     PrimerFireResult_t& res = (result != nullptr) ? *result : unused_result;
     res = PrimerFireResult_t::kRejected;
     prim_logger.LogInfo() << "EnablePrimer request received (auto_disable=" << auto_disable << ")";
+    std::lock_guard<std::mutex> lock(fire_mutex_);
+    if (primerState == PrimerState_t::kFIRED) {
+        prim_logger.LogWarn() << "EnablePrimer rejected: primer already fired";
+        return false;
+    }
     if (kRequire_primer_veryfication && primerState != PrimerState_t::kCONNECTED) {
         prim_logger.LogWarn() << "EnablePrimer rejected: primer verification enabled and state is "
                               << PrimerStateToString(primerState.load());
@@ -200,6 +221,7 @@ bool PrimerController::EnablePrimer(const bool auto_disable, PrimerFireResult_t*
         prim_logger.LogError() << "EnablePrimer rejected: no primer pin configured";
         return false;
     }
+    const auto shot_start = std::chrono::steady_clock::now();
     for (const auto pin : config_.pins) {
         if (this->gpio_.SetPinValue(pin, kPrimer_on, config_.active_time_ms) != core::ErrorCode::kOk) {
             prim_logger.LogError() << "Failed to enable primer pin " << static_cast<int>(pin);
@@ -207,7 +229,8 @@ bool PrimerController::EnablePrimer(const bool auto_disable, PrimerFireResult_t*
             return false;
         }
     }
-    // primerState = PrimerState_t::kFIRED;
+    fire_pulse_end_ = shot_start + std::chrono::milliseconds(config_.active_time_ms);
+    primerState = PrimerState_t::kFIRED;
     res = PrimerFireResult_t::kFired;
     prim_logger.LogInfo() << "Primer fired (active_time_ms=" << config_.active_time_ms << ")";
     return true;
