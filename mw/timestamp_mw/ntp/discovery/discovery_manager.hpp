@@ -33,10 +33,10 @@ namespace tinyNTP {
  */
 struct NodeInfo {
     std::string ip;
-    uint32_t ip_numeric;
-    uint8_t ntp_class;
-    bool holdover;
-    std::chrono::steady_clock::time_point last_seen;
+    uint32_t ip_numeric{0};
+    uint8_t ntp_class{7};
+    bool holdover{true};
+    std::chrono::steady_clock::time_point last_seen{};
 };
 
 class DiscoveryManager {
@@ -54,7 +54,10 @@ class DiscoveryManager {
     DiscoveryManager() = default;
     ~DiscoveryManager() = default;
 
-    void Init(const std::string& ip, const uint8_t ntp_class, const bool holdover);
+    /**
+     * @return false when the local IP cannot be parsed (the manager is then not started)
+     */
+    bool Init(const std::string& ip, const uint8_t ntp_class, const bool holdover);
     void SetLocalNodeHoldover(const bool newHoldover);
 
     void UpdateNode(const std::string& ip, const uint8_t ntp_class, const bool holdover);
