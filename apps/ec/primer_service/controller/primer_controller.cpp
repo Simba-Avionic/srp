@@ -186,7 +186,10 @@ bool PrimerController::DisablePrimer() {
     return true;
 }
 
-bool PrimerController::EnablePrimer(const bool auto_disable) {
+bool PrimerController::EnablePrimer(const bool auto_disable, PrimerFireResult_t* result) {
+    PrimerFireResult_t unused_result;
+    PrimerFireResult_t& res = (result != nullptr) ? *result : unused_result;
+    res = PrimerFireResult_t::kRejected;
     prim_logger.LogInfo() << "EnablePrimer request received (auto_disable=" << auto_disable << ")";
     if (kRequire_primer_veryfication && primerState != PrimerState_t::kCONNECTED) {
         prim_logger.LogWarn() << "EnablePrimer rejected: primer verification enabled and state is "
@@ -200,10 +203,12 @@ bool PrimerController::EnablePrimer(const bool auto_disable) {
     for (const auto pin : config_.pins) {
         if (this->gpio_.SetPinValue(pin, kPrimer_on, config_.active_time_ms) != core::ErrorCode::kOk) {
             prim_logger.LogError() << "Failed to enable primer pin " << static_cast<int>(pin);
+            res = PrimerFireResult_t::kGpioError;
             return false;
         }
     }
     // primerState = PrimerState_t::kFIRED;
+    res = PrimerFireResult_t::kFired;
     prim_logger.LogInfo() << "Primer fired (active_time_ms=" << config_.active_time_ms << ")";
     return true;
 }
