@@ -22,7 +22,7 @@ def include_simdjson(ver, sha256):
 
 SRP_PLATFORM_ARTIFACTORY = "https://artifactory.srp-platform.com/artifactory/srp-oss-platform/release-2503/"
 
-def include_srp_platform(package, sha256 = ""):
+def include_srp_platform(package, sha256):
     http_archive(
         name = "srp_platform",
         strip_prefix = "srp_platform",
@@ -31,9 +31,10 @@ def include_srp_platform(package, sha256 = ""):
         sha256 = sha256,
     )
 
-def include_srp_mavlink(ver):
+def include_srp_mavlink(ver, sha256):
         http_archive(
         name = "srp_mavlink",
+        sha256 = sha256,
         strip_prefix = "mavlink_c",
         urls = ["https://github.com/Simba-Avionic/simba_mavlink/releases/download/v"+ver+"/simba_mavlink.zip"],
         type = "zip",
