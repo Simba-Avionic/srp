@@ -27,6 +27,7 @@
 #include "apps/ec/radio_service/someip_controller.hpp"
 #include "apps/ec/radio_service/radio_controller.hpp"
 #include "apps/ec/radio_service/gs_hb_guider.hpp"
+#include "apps/ec/radio_service/state_change_approver.h"
 #include "core/onTimerCallback/onTimer.hpp"
 
 
@@ -49,7 +50,7 @@ class RadioApp : public ara::exec::AdaptiveApplication {
 
   bool IsStateChangeApproved(const RocketState_t req_state);
 
-  std::pair<RocketState_t, uint8_t> req_rocket_state;
+  radio::StateChangeApprover state_change_approver_;
   std::shared_ptr<EventData> event_data;
 
   apps::FcRadioServiceSkeleton service_ipc;

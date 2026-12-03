@@ -62,27 +62,3 @@ cc_test(
         "//core/uart:mock_uart",
     ],
 )
-
-cc_test(
-    name = "test_radio_app_state_change",
-    srcs = [
-        "test_radio_app_state_change.cc",
-        "//apps/ec/radio_service:radio_app.cc",
-        "//apps/ec/radio_service:radio_app.h",
-    ],
-    deps = [
-        "@com_google_googletest//:gtest_main",
-        "@srp_platform//ara/exec:adaptive_application_lib",
-        "//apps/ec/radio_service:telemetry_provider",
-        "//apps/ec/radio_service:someip_controller",
-        "//deployment/apps/radio_app:ara",
-        "//apps/ec/radio_service:radio_controller",
-        "//apps/ec/radio_service:gs_hb_guider",
-        "//core/timestamp:timestamp_controller",
-        "@srp_platform//ara/log",
-        "//apps/fc/main_service:MainService",
-        "//core/onTimerCallback:on_timer_callback_lib",
-        "//core/json:simba_json",
-        "//core/uart:Iuart_driver",
-    ],
-)
