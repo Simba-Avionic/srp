@@ -234,9 +234,11 @@ int FuelApp::Run(const std::stop_token& token) {
 
     ara::log::LogInfo() << "FuelApp: Run complete, closing";
 
+    // Destroy the controllers while the service is still offered: a controller stopped
+    // mid-sequence closes the GS main valve via gsValveCmdEvent (S-A3-02).
+    controllers_.clear();
     service_ipc_->StopOffer();
     service_udp_->StopOffer();
-    controllers_.clear();
 
     return 0;
 }
