@@ -52,3 +52,13 @@ cc_test(
         "//apps/ec/radio_service:event_data",
     ],
 )
+
+cc_test(
+    name = "test_radio_controller_large_read",
+    srcs = ["test_radio_controller_large_read.cc"],
+    deps = [
+        "@com_google_googletest//:gtest_main",
+        "//apps/ec/radio_service:radio_controller",
+        "//core/uart:mock_uart",
+    ],
+)
