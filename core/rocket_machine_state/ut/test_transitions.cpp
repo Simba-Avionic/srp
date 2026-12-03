@@ -77,3 +77,59 @@ TEST(RocketStateTransitions, FlightToArmAllowedForStaticTests) {
   ASSERT_TRUE(c.SetState(RocketState_t::FLIGHT));
   EXPECT_TRUE(c.SetState(RocketState_t::ARM));
 }
+
+// S-A4-02 (user decision): after a failed ignition EngineApp leaves LAUNCH for ARM through RevertLaunchToArm();
+// SetState(ARM) from LAUNCH stays rejected and no other state can use the fallback.
+TEST(RocketStateTransitions, RevertLaunchToArmAfterFailedIgnition) {
+  RocketStateController c;
+  int aborts = 0;
+  int arms = 0;
+  MakeController(&c, &aborts);
+  c.RegisterCallback(RocketState_t::ARM, [&arms] { ++arms; });
+  ASSERT_TRUE(c.SetState(RocketState_t::DISARM));
+  ASSERT_TRUE(c.SetState(RocketState_t::ARM));
+  ASSERT_TRUE(c.SetState(RocketState_t::LAUNCH));
+  ASSERT_EQ(arms, 1);
+  EXPECT_TRUE(c.RevertLaunchToArm());
+  EXPECT_EQ(c.GetState(), RocketState_t::ARM);
+  EXPECT_EQ(arms, 2);
+  EXPECT_EQ(aborts, 0);
+  // the normal sequence works again from ARM
+  EXPECT_TRUE(c.SetState(RocketState_t::LAUNCH));
+  EXPECT_FALSE(c.SetState(RocketState_t::ARM)) << "LAUNCH -> ARM must stay closed for SetState";
+  EXPECT_EQ(c.GetState(), RocketState_t::LAUNCH);
+}
+
+TEST(RocketStateTransitions, RevertLaunchToArmOnlyFromLaunch) {
+  RocketStateController c;
+  int aborts = 0;
+  MakeController(&c, &aborts);
+  EXPECT_FALSE(c.RevertLaunchToArm());  // INIT
+  ASSERT_TRUE(c.SetState(RocketState_t::DISARM));
+  EXPECT_FALSE(c.RevertLaunchToArm());
+  EXPECT_EQ(c.GetState(), RocketState_t::DISARM);
+  ASSERT_TRUE(c.SetState(RocketState_t::ARM));
+  EXPECT_FALSE(c.RevertLaunchToArm());  // already ARM
+  ASSERT_TRUE(c.SetState(RocketState_t::ABORT));
+  EXPECT_FALSE(c.RevertLaunchToArm());
+  EXPECT_EQ(c.GetState(), RocketState_t::ABORT);
+  ASSERT_TRUE(c.SetState(RocketState_t::DISARM));
+  ASSERT_TRUE(c.SetState(RocketState_t::ARM));
+  ASSERT_TRUE(c.SetState(RocketState_t::LAUNCH));
+  ASSERT_TRUE(c.SetState(RocketState_t::FLIGHT));
+  ASSERT_TRUE(c.SetState(RocketState_t::APOGEE));
+  EXPECT_FALSE(c.RevertLaunchToArm());
+  EXPECT_EQ(c.GetState(), RocketState_t::APOGEE);
+}
+
+TEST(RocketStateTransitions, RevertLaunchToArmHonoursRequirements) {
+  RocketStateController c;
+  int aborts = 0;
+  MakeController(&c, &aborts);
+  ASSERT_TRUE(c.SetState(RocketState_t::DISARM));
+  ASSERT_TRUE(c.SetState(RocketState_t::ARM));
+  ASSERT_TRUE(c.SetState(RocketState_t::LAUNCH));
+  c.RegisterRequirementsCallback([](RocketState_t s) { return s != RocketState_t::ARM; });
+  EXPECT_FALSE(c.RevertLaunchToArm());
+  EXPECT_EQ(c.GetState(), RocketState_t::LAUNCH);
+}
