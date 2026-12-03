@@ -86,3 +86,30 @@ cc_test(
         "//core/uart:Iuart_driver",
     ],
 )
+
+cc_test(
+    name = "handler_guard_test",
+    srcs = ["handler_guard_test.cc"],
+    deps = [
+        "@com_google_googletest//:gtest_main",
+        "//apps/ec/radio_service:handler_guard",
+    ],
+)
+
+# Same test built with ThreadSanitizer. A cc_binary, so it is not picked up by //..., unittest.sh or coverage.sh
+# (they list cc_test targets). Run: bazel run --define build_mode=ut //apps/ec/radio_service/ut:handler_guard_tsan
+cc_binary(
+    name = "handler_guard_tsan",
+    testonly = True,
+    srcs = ["handler_guard_test.cc"],
+    copts = ["-fsanitize=thread"],
+    linkopts = ["-fsanitize=thread"],
+    tags = [
+        "manual",
+        "tsan",
+    ],
+    deps = [
+        "@com_google_googletest//:gtest_main",
+        "//apps/ec/radio_service:handler_guard",
+    ],
+)
