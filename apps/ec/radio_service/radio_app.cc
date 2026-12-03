@@ -96,6 +96,8 @@ bool RadioApp::IsStateChangeApproved(const RocketState_t req_state) {
   }
   req_rocket_state.second += 1;
   if (req_rocket_state.second >= kRequired_mavlink_messages_to_change_state) {
+    // start counting from scratch for the next change
+    req_rocket_state.second = 0;
     return true;
   }
   return false;
@@ -104,6 +106,7 @@ bool RadioApp::IsStateChangeApproved(const RocketState_t req_state) {
 void RadioApp::HBHangleState(const uint8_t values) {
   auto req_state = telemetry_provider.GetReqRocketStateFromGSFlags(values);
   if (!req_state.has_value()) {
+    req_rocket_state.second = 0;
     return;
   }
   auto current_mb = event_data->GetComputerState(BoardType_e::MB);
@@ -113,6 +116,7 @@ void RadioApp::HBHangleState(const uint8_t values) {
   auto main_handler = someip_controller.GetMainServiceHandler();
   if (!((engine_handler && (req_state.value() != current_eb)) ||
             ((main_handler && (req_state.value() != current_mb))))) {
+    req_rocket_state.second = 0;
     return;
   }
 
