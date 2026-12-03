@@ -212,10 +212,13 @@ TEST_P(RefuelControllerShutdownInStateTest, DestructionIsPromptAndSendsNoValveCo
     EXPECT_EQ(events.back(), "destructor_returned") << "valve command sent during destruction";
 }
 
+namespace {
+std::string ShutdownStateName(const ::testing::TestParamInfo<uint8_t>& info) {
+    return info.param == kMainValveOpen50 ? std::string("PressureTest") : std::string("Refuelling");
+}
+}  // namespace
+
 INSTANTIATE_TEST_SUITE_P(WaitingForPressure, RefuelControllerShutdownInStateTest,
-    ::testing::Values(kMainValveOpen50, kMainValveOpen100),
-    [](const ::testing::TestParamInfo<uint8_t>& info) {
-        return info.param == kMainValveOpen50 ? std::string("PressureTest") : std::string("Refuelling");
-    });
+    ::testing::Values(kMainValveOpen50, kMainValveOpen100), ShutdownStateName);
 
 }  // namespace srp::apps
