@@ -43,3 +43,14 @@ cc_library(
         "primer_did.hpp"
     ],
 )
+
+cc_test(
+    name = "test_primer_did",
+    srcs = ["ut/test_primer_did.cc"],
+    deps = [
+        ":primer_app",
+        "//communication-core/sockets/mock:mock_socket",
+        "//mw/i2c_service/controller/mock:mock_i2c_controller",
+        "@com_google_googletest//:gtest_main",
+    ],
+)

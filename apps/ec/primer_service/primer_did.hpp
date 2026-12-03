@@ -44,7 +44,12 @@ class PrimerDID : public ara::diag::GenericDiD {
       return ara::diag::MakeErrorCode(
         ara::diag::UdsDiagErrc::kInvalidMessageLengthFormat);
     }
-    handler_->EnablePrimer();
+    PrimerFireResult_t result;
+    if (!handler_->EnablePrimer(true, &result)) {
+      return ara::diag::MakeErrorCode(result == PrimerFireResult_t::kGpioError
+        ? ara::diag::UdsDiagErrc::kProgrammingFailure
+        : ara::diag::UdsDiagErrc::kConditionsNotCorrect);
+    }
     return {};
   }
 

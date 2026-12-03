@@ -36,6 +36,13 @@ enum PrimerState_t {
   kFIRED,
 };
 
+/// Result of a fire request (EnablePrimer): refused by the controller vs GPIO/hardware failure.
+enum class PrimerFireResult_t : uint8_t {
+  kFired,
+  kRejected,
+  kGpioError,
+};
+
 /// Konfiguracja zapalnika (deployment/apps/prim_service/config_<Plytka>.json, sekcja "primer").
 struct PrimerConfig {
   std::vector<uint8_t> pins;
@@ -62,7 +69,8 @@ class PrimerController {
   /// Parsuje konfiguracje; brak/zly plik lub pole -> wartosci domyslne (13, 2500 ms) + LogWarn.
   static PrimerConfig ParseConfig(const std::optional<core::json::JsonParser>& parser);
 
-  bool EnablePrimer(const bool auto_disable = true);
+  /// @param result optional, set to the reason when the primer was not fired
+  bool EnablePrimer(const bool auto_disable = true, PrimerFireResult_t* result = nullptr);
   bool DisablePrimer();
   PrimerState_t GetPrimerState() const noexcept;
   void VerifyPrimerConection();
