@@ -175,9 +175,10 @@ template <typename T, size_t N> class MovingAveragePredictor {
     void RefuelController::handleIdle() {
         std::unique_lock<std::mutex> lock(cv_mtx_);
 
-        cv.wait_for(lock, std::chrono::seconds(10), [this] {
+        WaitFor(lock, std::chrono::seconds(10), [this] {
             return state != RefuelingState_t::IDLE;
         });
+        if (stop_requested_) return;
 
         if (state == RefuelingState_t::IDLE) {
             ara::log::LogInfo() << "Waiting to start tanking sequence. Tank: " << config.tank_name;
@@ -206,11 +207,12 @@ template <typename T, size_t N> class MovingAveragePredictor {
             }
 
             std::unique_lock<std::mutex> lock(cv_mtx_);
-            if (cv.wait_for(lock, std::chrono::milliseconds(timeouts.flow_check_interval_ms), [this] {
+            if (WaitFor(lock, std::chrono::milliseconds(timeouts.flow_check_interval_ms), [this] {
                 return state != RefuelingState_t::PRESSURE_TEST;
             })) {
                 break;
             }
+            if (stop_requested_) return;
         }
 
         if (state != RefuelingState_t::PRESSURE_TEST) return;
@@ -236,11 +238,12 @@ template <typename T, size_t N> class MovingAveragePredictor {
             }
 
             std::unique_lock<std::mutex> lock(cv_mtx_);
-            if (cv.wait_for(lock, std::chrono::milliseconds(timeouts.flow_check_interval_ms), [this] {
+            if (WaitFor(lock, std::chrono::milliseconds(timeouts.flow_check_interval_ms), [this] {
                 return state != RefuelingState_t::PRESSURE_TEST;
             })) {
                 break;
             }
+            if (stop_requested_) return;
         }
 
         if (state != RefuelingState_t::PRESSURE_TEST) return;
@@ -265,11 +268,12 @@ template <typename T, size_t N> class MovingAveragePredictor {
             }
 
             std::unique_lock<std::mutex> lock(cv_mtx_);
-            if (cv.wait_for(lock, std::chrono::milliseconds(timeouts.flow_check_interval_ms), [this] {
+            if (WaitFor(lock, std::chrono::milliseconds(timeouts.flow_check_interval_ms), [this] {
                 return state != RefuelingState_t::PRESSURE_TEST;
             })) {
                 break;
             }
+            if (stop_requested_) return;
         }
         if (state != RefuelingState_t::PRESSURE_TEST) return;
 
@@ -290,11 +294,12 @@ template <typename T, size_t N> class MovingAveragePredictor {
         while (state == RefuelingState_t::REFUELING) {
             {
                 std::unique_lock<std::mutex> lock(cv_mtx_);
-                if (cv.wait_for(lock, std::chrono::milliseconds(timeouts.flow_check_interval_ms), [this] {
+                if (WaitFor(lock, std::chrono::milliseconds(timeouts.flow_check_interval_ms), [this] {
                     return state != RefuelingState_t::REFUELING;
                 })) {
                     break;
                 }
+                if (stop_requested_) return;
             }
 
             if (std::chrono::steady_clock::now() - start_time > max_duration) {
@@ -308,11 +313,12 @@ template <typename T, size_t N> class MovingAveragePredictor {
                 set_vent_valve_position(kServo_valve_position_closed);
 
                 std::unique_lock<std::mutex> lock(cv_mtx_);
-                if (cv.wait_for(lock, std::chrono::milliseconds(timeouts.valve_delay_ms), [this] {
+                if (WaitFor(lock, std::chrono::milliseconds(timeouts.valve_delay_ms), [this] {
                     return state != RefuelingState_t::REFUELING;
                 })) {
                     break;
                 }
+                if (stop_requested_) return;
             }
 
             const int16_t current_mass = rocket_mass.load();
@@ -351,23 +357,25 @@ template <typename T, size_t N> class MovingAveragePredictor {
 
                         {
                             std::unique_lock<std::mutex> lock(cv_mtx_);
-                            if (cv.wait_for(lock, std::chrono::milliseconds(1500), [this] {
+                            if (WaitFor(lock, std::chrono::milliseconds(1500), [this] {
                                 return state != RefuelingState_t::REFUELING;
                             })) {
                                 break;
                             }
                         }
+                        if (stop_requested_) return;
 
                         set_vent_valve_position(kServo_valve_position_closed);
 
                         {
                             std::unique_lock<std::mutex> lock(cv_mtx_);
-                            if (cv.wait_for(lock, std::chrono::milliseconds(timeouts.valve_delay_ms), [this] {
+                            if (WaitFor(lock, std::chrono::milliseconds(timeouts.valve_delay_ms), [this] {
                                 return state != RefuelingState_t::REFUELING;
                             })) {
                                 break;
                             }
                         }
+                        if (stop_requested_) return;
 
                         flow_predictor.reset();
                     } else {
@@ -408,13 +416,14 @@ template <typename T, size_t N> class MovingAveragePredictor {
 
                     {
                         std::unique_lock<std::mutex> lock(cv_mtx_);
-                        if (cv.wait_for(lock, std::chrono::milliseconds(timeouts.valve_delay_ms),
+                        if (WaitFor(lock, std::chrono::milliseconds(timeouts.valve_delay_ms),
                             [this] { return state != RefuelingState_t::TANKING_COMPLETE; })
                         ) {
                             set_vent_valve_position(kServo_valve_position_closed);
                             break;
                         }
                     }
+                    if (stop_requested_) return;
 
                     set_vent_valve_position(kServo_valve_position_closed);
 
@@ -425,11 +434,12 @@ template <typename T, size_t N> class MovingAveragePredictor {
             }
             {
                 std::unique_lock<std::mutex> lock(cv_mtx_);
-                if (cv.wait_for(lock, std::chrono::milliseconds(timeouts.flow_check_interval_ms),
+                if (WaitFor(lock, std::chrono::milliseconds(timeouts.flow_check_interval_ms),
                     [this] { return state != RefuelingState_t::TANKING_COMPLETE; })
                 ) {
                     break;
                 }
+                if (stop_requested_) return;
             }
         }
     }
@@ -465,7 +475,7 @@ template <typename T, size_t N> class MovingAveragePredictor {
     }
 
     void RefuelController::RefuelingLoop(std::stop_token token) {
-        while (running && !token.stop_requested()) {
+        while (running && !token.stop_requested() && !stop_requested_) {
             switch (state) {
                 case RefuelingState_t::IDLE:
                     handleIdle();
@@ -484,15 +494,24 @@ template <typename T, size_t N> class MovingAveragePredictor {
                     break;
                 default:
                     ara::log::LogError() << "Refueling state: " << to_string(state) << "not handled";
-                    std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+                    {
+                        std::unique_lock<std::mutex> lock(cv_mtx_);
+                        WaitFor(lock, std::chrono::milliseconds(1000), [] { return false; });
+                    }
                     break;
             }
         }
     }
 
     RefuelController::~RefuelController() {
-        running = false;
-        changeState(RefuelingState_t::ABORT);
+        {
+            std::lock_guard<std::mutex> lock(cv_mtx_);
+            stop_requested_ = true;
+        }
+        cv.notify_all();
+        if (refueling_thread.joinable()) {
+            refueling_thread.join();
+        }
     }
 
 }  // namespace apps
