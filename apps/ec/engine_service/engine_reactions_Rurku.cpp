@@ -39,6 +39,16 @@ void EngineApp::OnDisarm() {
   }
   servo_handler_->SetOxidizerVentValve(0);
   servo_handler_->SetOxidizerDumpValve(0);
+  // the rocket is disarmed: drop the latched FIRED state of the primer (S-A3-10); no other primer command.
+  // Done after the valve commands: ClearFired is a synchronous IPC call that may block (fire mutex, 2 s timeout)
+  if (primer_handler_ == nullptr) {
+    ara::log::LogError() << "EngineApp::OnDisarm: PrimerService handler is nullptr, FIRED state not cleared";
+  } else {
+    auto cleared = primer_handler_->ClearFired();
+    if (!cleared.HasValue() || !cleared.Value()) {
+      ara::log::LogWarn() << "EngineApp::OnDisarm: PrimerService refused to clear FIRED state";
+    }
+  }
 }
 
 void EngineApp::OnLaunch() {
