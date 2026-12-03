@@ -32,6 +32,9 @@ class MyPrimerServiceSkeleton: public PrimerServiceSkeleton {
   ara::core::Result<bool> StartPrime() override {
     return ara::core::Result<bool>(controller_->EnablePrimer());
   }
+  ara::core::Result<bool> ClearFired() override {
+    return ara::core::Result<bool>(controller_->ClearFired());
+  }
 };
 }  // namespace apps
 }  // namespace srp
