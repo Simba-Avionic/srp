@@ -27,6 +27,27 @@ namespace srp {
 namespace core {
 namespace uart {
 
+namespace {
+// Blocks until the deadline passes or efd becomes readable (stop request); polls efd only.
+void WaitUntilStopOrDeadline(const int efd, const std::chrono::steady_clock::time_point deadline) {
+    while (true) {
+        const auto left = std::chrono::duration_cast<std::chrono::milliseconds>(
+            deadline - std::chrono::steady_clock::now()).count();
+        if (left <= 0) {
+            return;
+        }
+        struct pollfd pfd;
+        pfd.fd = efd;
+        pfd.events = POLLIN;
+        pfd.revents = 0;
+        const int ret = poll(&pfd, 1, static_cast<int>(left));
+        if (ret > 0 || (ret < 0 && errno != EINTR)) {
+            return;
+        }
+    }
+}
+}  // namespace
+
 UartDriver::UartDriver():
     serial_port(-1),
     logger_(ara::log::LoggingMenager::GetInstance()->CreateLogger(
@@ -118,8 +139,17 @@ bool UartDriver::WaitForData(std::chrono::milliseconds timeout, const std::stop_
             if (ret < 0 && errno == EINTR) {
                 continue;
             }
-            if (ret <= 0 || (fds[1].revents & POLLIN)) {
-                break;  // blad, timeout albo stop
+            if (ret == 0 || (ret > 0 && (fds[1].revents & POLLIN))) {
+                break;  // timeout albo stop
+            }
+            const bool port_failed = ret < 0 ||
+                (fds[0].revents & (POLLERR | POLLHUP | POLLNVAL)) != 0;
+            if (port_failed) {
+                // S-A7-13: poll() reports POLLERR/POLLHUP/POLLNVAL (or fails) at once and for as long as the port
+                // is broken, so returning immediately made the caller spin. Report "no data" only after the
+                // rest of the timeout (a stop request still wakes us up).
+                WaitUntilStopOrDeadline(efd, deadline);
+                break;
             }
             has_data = (fds[0].revents & POLLIN) != 0;
             break;
