@@ -32,11 +32,10 @@ class MockValves {
 
 class RefuelControllerTest : public ::testing::Test {
  protected:
+    RefuelController controller;
     Config config;
     TimeoutConfig timeouts;
     std::shared_ptr<MockValves> valves;
-    // Declared last so it is destroyed first: its destructor may still drive the valve mocks.
-    RefuelController controller;
 
     void SetUp() override {
         valves = std::make_shared<MockValves>();
@@ -60,9 +59,9 @@ class RefuelControllerTest : public ::testing::Test {
 
         bool init_ok = controller.Initialize(
             config,
-            [this](uint8_t pos) { valves->SetMainValve(pos); },
-            [this](uint8_t pos) { valves->SetVentValve(pos); },
-            [this](uint8_t pos) { valves->SetDumpValve(pos); });
+            [v = valves](uint8_t pos) { v->SetMainValve(pos); },
+            [v = valves](uint8_t pos) { v->SetVentValve(pos); },
+            [v = valves](uint8_t pos) { v->SetDumpValve(pos); });
         ASSERT_TRUE(init_ok);
 
         controller.timeouts = timeouts;
