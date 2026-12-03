@@ -26,3 +26,13 @@ cc_test(
         "//mw/i2c_service/controller/mock:mock_i2c_controller",
     ],
 )
+
+cc_test(
+    name = "test_primer_adc_log",
+    srcs = ["test_primer_adc_log.cc"],
+    deps = [
+        "//apps/ec/primer_service/controller:primer_controller",
+        "//mw/i2c_service/controller/mock:mock_i2c_controller",
+        "@com_google_googletest//:gtest_main",
+    ],
+)
