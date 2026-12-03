@@ -4,7 +4,7 @@ Pokładowy rejestrator CSV lotu na Engine Computer.
 
 ## TL;DR
 
-`FileLoggerApp` (id **517**): `Start`/`Stop` oraz event `LoggingState`. Zapis rusza dopiero po `Start` (lub DID 16 = 1) i kończy się po `Stop` (DID 16 = 0) albo zamknięciu aplikacji; wtedy co **10 ms** dopisuje wiersz do `/home/root/<czas systemowy>_log.csv` z danymi Env, SysStat, Primer, Servo, Engine, **SecEnv**, **SecServo**, stanem tankowania (Fuel) i GPIO 1–17.
+`FileLoggerApp` (id **517**): `Start`/`Stop` oraz event `LoggingState`. Zapis rusza dopiero po `Start` (lub DID 16 = 1) i kończy się po `Stop` (DID 16 = 0) albo zamknięciu aplikacji; wtedy co **10 ms** dopisuje wiersz do `/home/root/<RRRRMMDD_GGMMSS>_log.csv` z danymi Env, SysStat, Primer, Servo, Engine, **SecEnv**, **SecServo**, stanem tankowania (Fuel) i GPIO 1–17.
 
 ## Opis funkcjonalności
 
@@ -60,7 +60,7 @@ sequenceDiagram
   S->>F: Close, save_state = 0
 ```
 
-- Nazwa pliku: `/home/root/` + `ReadSystemTimeAsString()` (pusty prefiks, gdy brak czasu) + `_log.csv`.
+- Nazwa pliku: `/home/root/` + `RRRRMMDD_GGMMSS` (czas systemowy; `unknown_time`, gdy brak czasu) + `_log.csv`; gdy plik już istnieje, dodawany jest sufiks `_N` (`..._1_log.csv`) — istniejący log nie jest nadpisywany. Nazwa nie zawiera znaków niedozwolonych na Windows.
 - Okres: `10 ms − czas iteracji` (`kSave_interval`).
 - `Start` przy działającym zapisie jest ignorowany (jest już wątek); `Stop` bez wątku — też. Obie metody SOME/IP zawsze zwracają `true`.
 
