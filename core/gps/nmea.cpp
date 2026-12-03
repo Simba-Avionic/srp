@@ -23,68 +23,68 @@ namespace srp {
 namespace core {
 
 namespace {
-    constexpr float knotsToKilometersPerHour = 1.852f;
+constexpr float knotsToKilometersPerHour = 1.852f;
 
-    // "$<body>*HH": HH (2 hex digits, optionally followed by CR/LF) must equal the XOR of <body>.
-    bool ChecksumValid(const std::string& s) {
-        if (s.empty() || s[0] != '$') {
-            return false;
-        }
-        const auto star = s.find('*');
-        if (star == std::string::npos || star + 3 > s.size()) {
-            return false;
-        }
-        if (!std::isxdigit(static_cast<unsigned char>(s[star + 1])) ||
-            !std::isxdigit(static_cast<unsigned char>(s[star + 2]))) {
-            return false;
-        }
-        for (size_t i = star + 3; i < s.size(); ++i) {
-            if (s[i] != '\r' && s[i] != '\n') {
-                return false;
-            }
-        }
-        uint8_t x = 0;
-        for (size_t i = 1; i < star; ++i) {
-            x ^= static_cast<uint8_t>(s[i]);
-        }
-        const auto expected = static_cast<uint8_t>(std::stoul(s.substr(star + 1, 2), nullptr, 16));
-        return x == expected;
+// "$<body>*HH": HH (2 hex digits, optionally followed by CR/LF) must equal the XOR of <body>.
+bool ChecksumValid(const std::string& s) {
+    if (s.empty() || s[0] != '$') {
+        return false;
     }
+    const auto star = s.find('*');
+    if (star == std::string::npos || star + 3 > s.size()) {
+        return false;
+    }
+    if (!std::isxdigit(static_cast<unsigned char>(s[star + 1])) ||
+        !std::isxdigit(static_cast<unsigned char>(s[star + 2]))) {
+        return false;
+    }
+    for (size_t i = star + 3; i < s.size(); ++i) {
+        if (s[i] != '\r' && s[i] != '\n') {
+            return false;
+        }
+    }
+    uint8_t x = 0;
+    for (size_t i = 1; i < star; ++i) {
+        x ^= static_cast<uint8_t>(s[i]);
+    }
+    const auto expected = static_cast<uint8_t>(std::stoul(s.substr(star + 1, 2), nullptr, 16));
+    return x == expected;
+}
 
-    // std::sto* parse the longest valid prefix ("5421.0#022" -> 5421.0), so require the whole field to be a
-    // plain decimal number (throws std::invalid_argument otherwise; Parse maps it to nullopt).
-    void RequireDecimal(const std::string& str, const bool allow_sign) {
-        if (str.empty() || str.find_first_not_of(allow_sign ? "0123456789.+-" : "0123456789") != std::string::npos) {
-            throw std::invalid_argument("not a decimal number");
-        }
+// std::sto* parse the longest valid prefix ("5421.0#022" -> 5421.0), so require the whole field to be a
+// plain decimal number (throws std::invalid_argument otherwise; Parse maps it to nullopt).
+void RequireDecimal(const std::string& str, const bool allow_sign) {
+    if (str.empty() || str.find_first_not_of(allow_sign ? "0123456789.+-" : "0123456789") != std::string::npos) {
+        throw std::invalid_argument("not a decimal number");
     }
-    double ToDouble(const std::string& str) {
-        RequireDecimal(str, true);
-        size_t pos = 0;
-        const double v = std::stod(str, &pos);
-        if (pos != str.size()) {
-            throw std::invalid_argument("trailing characters");
-        }
-        return v;
+}
+double ToDouble(const std::string& str) {
+    RequireDecimal(str, true);
+    size_t pos = 0;
+    const double v = std::stod(str, &pos);
+    if (pos != str.size()) {
+        throw std::invalid_argument("trailing characters");
     }
-    float ToFloat(const std::string& str) {
-        RequireDecimal(str, true);
-        size_t pos = 0;
-        const float v = std::stof(str, &pos);
-        if (pos != str.size()) {
-            throw std::invalid_argument("trailing characters");
-        }
-        return v;
+    return v;
+}
+float ToFloat(const std::string& str) {
+    RequireDecimal(str, true);
+    size_t pos = 0;
+    const float v = std::stof(str, &pos);
+    if (pos != str.size()) {
+        throw std::invalid_argument("trailing characters");
     }
-    unsigned long ToUlong(const std::string& str) {  // NOLINT(runtime/int)
-        RequireDecimal(str, false);
-        size_t pos = 0;
-        const auto v = std::stoul(str, &pos);
-        if (pos != str.size()) {
-            throw std::invalid_argument("trailing characters");
-        }
-        return v;
+    return v;
+}
+unsigned long ToUlong(const std::string& str) {  // NOLINT(runtime/int)
+    RequireDecimal(str, false);
+    size_t pos = 0;
+    const auto v = std::stoul(str, &pos);
+    if (pos != str.size()) {
+        throw std::invalid_argument("trailing characters");
     }
+    return v;
+}
 }  // namespace
 
 std::vector<std::string> Nmea::splitString(const std::string& str, const char& delimiter) {
