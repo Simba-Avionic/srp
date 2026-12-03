@@ -97,6 +97,17 @@ class RefuelController final {
     SetValvePosCallback set_gs_main_valve_position;
     SetValvePosCallback set_vent_valve_position;
     SetValvePosCallback set_dump_valve_position;
+    std::atomic<bool> stop_requested_{false};
+
+    /**
+     * @brief cv.wait_for that also wakes up when the destructor requests a stop.
+     * @return pred() result; false when the wait was interrupted by a stop request.
+     */
+    template <class Pred>
+    bool WaitFor(std::unique_lock<std::mutex>& lock,  // NOLINT(runtime/references)
+                 std::chrono::milliseconds d, Pred pred) {
+        return cv.wait_for(lock, d, [&] { return stop_requested_ || pred(); }) && !stop_requested_;
+    }
 
     void RefuelingLoop(std::stop_token token);
     void Abort();
