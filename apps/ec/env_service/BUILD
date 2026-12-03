@@ -12,6 +12,12 @@ ara_someip_lib(
     visibility = ["//apps/ec/env_service:__subpackages__"],
 )
 
+cc_library(
+    name = "int16_saturate",
+    hdrs = ["int16_saturate.hpp"],
+    visibility = ["//apps/ec/env_service:__subpackages__"],
+)
+
 cc_binary(
     name = "env_service",
     srcs = [
@@ -24,6 +30,7 @@ cc_binary(
         "//deployment/apps:__subpackages__"
         ],
     deps = [
+        ":int16_saturate",
         "@srp_platform//ara/exec:adaptive_application_lib",
         "//core/common:condition_lib",
         "@srp_platform//ara/diag:uds_lib",
