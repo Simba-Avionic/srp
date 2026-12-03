@@ -8,6 +8,7 @@
 #include "apps/ec/logger_service/service/log_filename.hpp"
 
 #include <cstdio>
+#include <string>
 
 namespace srp {
 namespace logger {
