@@ -94,17 +94,17 @@ core::ErrorCode GpioDriver::setDirection(const uint16_t& pinNumber , const direc
     return ErrorCode::kOk;
 }
 
-uint8_t GpioDriver::getValue(const uint16_t& pinNumber, bool use_lock) {
+std::optional<uint8_t> GpioDriver::getValue(const uint16_t& pinNumber, bool use_lock) {
     auto lock = maybeLock(use_lock);
     if (!file_->open(this->getEndpointPath(pinNumber, "value"), FileMode::READ)) {
-        return core::ErrorCode::kError;
+        return std::nullopt;
     }
     auto val = file_->read();
-    if (!val.has_value()) {
-        return core::ErrorCode::kError;
-    }
     file_->close();
-    return atoi(val.value().c_str());
+    if (!val.has_value()) {
+        return std::nullopt;
+    }
+    return static_cast<uint8_t>(atoi(val.value().c_str()));
 }
 
 direction_t GpioDriver::getDirection(const uint16_t& pinNumber, bool use_lock) {

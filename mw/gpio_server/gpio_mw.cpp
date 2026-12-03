@@ -116,9 +116,14 @@ std::vector<uint8_t> GPIOMWService::RxCallback(const std::string& ip, const std:
         }
         case srp::gpio::ACTION::GET: {
             auto val = this->gpio_driver_->getValue(it->second.pinNum);
+            if (!val.has_value()) {
+                // S-A6-02: a failed read must not be answered with a pin value (answer is an error code, like F-08)
+                ara::log::LogError() << "GET failed for pin ID: " << hdr.value().pin_id;
+                return {core::ErrorCode::kError};
+            }
             ara::log::LogDebug() << "GET pin ID: " << hdr.value().pin_id
-                                 << " returned value: " << val;
-            srp::mw::gpio::GpioHdr hdr2{srp::gpio::ACTION::RES, hdr.value().pin_id, val};
+                                 << " returned value: " << static_cast<uint16_t>(val.value());
+            srp::mw::gpio::GpioHdr hdr2{srp::gpio::ACTION::RES, hdr.value().pin_id, val.value()};
             return srp::data::Convert2Vector<srp::mw::gpio::GpioHdr>::Conv(hdr2);
         }
 
@@ -183,7 +188,10 @@ void GPIOMWService::PollSubscribedPinsLoop(const std::stop_token& token) {
         std::lock_guard<std::mutex> lock(subscription_mutex_);
         for (auto& pair : subscribed_pins_states) {
             // subscribed pins are checked for existence before being added to the set
-            pair.second = this->gpio_driver_->getValue(config[pair.first].pinNum);
+            const auto initial = this->gpio_driver_->getValue(config[pair.first].pinNum);
+            if (initial.has_value()) {
+                pair.second = initial.value();
+            }
         }
     }
     struct Notification {
@@ -198,12 +206,16 @@ void GPIOMWService::PollSubscribedPinsLoop(const std::stop_token& token) {
             // transmit the callbacks outside of it (a slow receiver must not block (un)subscribing)
             std::lock_guard<std::mutex> lock(subscription_mutex_);
             for (auto& pair : subscribed_pins_states) {
-                auto state = this->gpio_driver_->getValue(config[pair.first].pinNum);
+                const auto read = this->gpio_driver_->getValue(config[pair.first].pinNum);
+                if (!read.has_value()) {
+                    continue;  // S-A6-02: failed read is not a state change, keep the last known state
+                }
+                const uint8_t state = read.value();
                 if (state == pair.second) {
                     continue;
                 }
                 ara::log::LogDebug() << "subscribed pin ID: " << pair.first
-                                     << " changed state to: " << state;
+                                     << " changed state to: " << static_cast<uint16_t>(state);
                 pair.second = state;
                 auto it = callbacks.find(pair.first);
                 if (it != callbacks.end()) {

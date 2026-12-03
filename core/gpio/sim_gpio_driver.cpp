@@ -10,6 +10,7 @@
 #include <chrono>  // NOLINT
 #include <map>
 #include <mutex>  // NOLINT
+#include <optional>
 #include <thread>  // NOLINT
 
 #include "ara/log/log.h"
@@ -132,7 +133,7 @@ core::ErrorCode GpioDriver::setDirection(const uint16_t& pinNumber , const direc
     return ErrorCode::kOk;
 }
 
-uint8_t GpioDriver::getValue(const uint16_t& pinNumber, bool /*use_lock*/) {
+std::optional<uint8_t> GpioDriver::getValue(const uint16_t& pinNumber, bool /*use_lock*/) {
     int64_t delay = 0;
     bool fault;
     {
@@ -143,8 +144,7 @@ uint8_t GpioDriver::getValue(const uint16_t& pinNumber, bool /*use_lock*/) {
         std::this_thread::sleep_for(std::chrono::milliseconds(delay));
     }
     if (fault) {
-        // jak realny gpio_driver.cpp: kod bledu rzutowany na uint8_t (= 2), nieodroznialny od wartosci
-        return static_cast<uint8_t>(core::ErrorCode::kError);
+        return std::nullopt;  // jak realny gpio_driver.cpp: odczyt sie nie udal
     }
     std::lock_guard<std::mutex> l(g_m);
     return g_pins[pinNumber].value;
