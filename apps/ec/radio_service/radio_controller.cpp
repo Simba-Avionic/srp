@@ -30,8 +30,8 @@ void MavRadioController::RxThreadLoop(const std::stop_token& t) {
     if (!bytes_opt.has_value()) {
       continue;
     }
-    for (uint8_t i = 0; i < bytes_opt.value().size(); i++) {
-      if (!mavlink_parse_char(MAVLINK_COMM_0, bytes_opt.value()[i], &msg, &status)) {
+    for (const uint8_t byte : bytes_opt.value()) {
+      if (!mavlink_parse_char(MAVLINK_COMM_0, byte, &msg, &status)) {
         continue;
       }
       mavl_logger.LogDebug() << "Parsed MAVLink msg id="
