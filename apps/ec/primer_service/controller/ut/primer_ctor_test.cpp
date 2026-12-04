@@ -22,5 +22,5 @@ TEST(PrimerCtorTest, EnablePrimerWithoutPinsIsRejected) {
   auto* controller = new srp::primer::PrimerController;
   controller->primerState = PrimerState_t::kCONNECTED;  // verification passed, only the pin list is empty
   controller->config_.pins.clear();
-  EXPECT_FALSE(controller->EnablePrimer(false));
+  EXPECT_EQ(controller->EnablePrimer(false), srp::primer::PrimerFireResult_t::kRejected);
 }

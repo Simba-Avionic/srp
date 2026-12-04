@@ -23,6 +23,7 @@
 #include "ara/log/logging_menager.h"
 #include "core/common/condition.h"
 #include "core/json/json_parser.h"
+#include "apps/ec/primer_service/controller/primer_fire.hpp"
 #include "mw/i2c_service/controller/ads7828/controller.hpp"
 
 namespace srp {
@@ -42,7 +43,7 @@ struct PrimerConfig {
   uint16_t active_time_ms{0};
 };
 
-class PrimerController {
+class PrimerController : public IPrimerFire {
  private:
   PrimerConfig config_;
   const ara::log::Logger& prim_logger;
@@ -62,7 +63,8 @@ class PrimerController {
   /// Parsuje konfiguracje; brak/zly plik lub pole -> wartosci domyslne (13, 2500 ms) + LogWarn.
   static PrimerConfig ParseConfig(const std::optional<core::json::JsonParser>& parser);
 
-  bool EnablePrimer(const bool auto_disable = true);
+  /// @return kFired, or why the primer was not fired (kRejected / kGpioError)
+  PrimerFireResult_t EnablePrimer(bool auto_disable = true) override;
   bool DisablePrimer();
   PrimerState_t GetPrimerState() const noexcept;
   void VerifyPrimerConection();

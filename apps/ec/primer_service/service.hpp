@@ -30,7 +30,7 @@ class MyPrimerServiceSkeleton: public PrimerServiceSkeleton {
   }
  protected:
   ara::core::Result<bool> StartPrime() override {
-    return ara::core::Result<bool>(controller_->EnablePrimer());
+    return ara::core::Result<bool>(controller_->EnablePrimer() == primer::PrimerFireResult_t::kFired);
   }
 };
 }  // namespace apps

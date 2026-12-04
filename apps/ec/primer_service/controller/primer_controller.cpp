@@ -186,26 +186,26 @@ bool PrimerController::DisablePrimer() {
     return true;
 }
 
-bool PrimerController::EnablePrimer(const bool auto_disable) {
+PrimerFireResult_t PrimerController::EnablePrimer(const bool auto_disable) {
     prim_logger.LogInfo() << "EnablePrimer request received (auto_disable=" << auto_disable << ")";
     if (kRequire_primer_veryfication && primerState != PrimerState_t::kCONNECTED) {
         prim_logger.LogWarn() << "EnablePrimer rejected: primer verification enabled and state is "
                               << PrimerStateToString(primerState.load());
-        return false;
+        return PrimerFireResult_t::kRejected;
     }
     if (config_.pins.empty()) {
         prim_logger.LogError() << "EnablePrimer rejected: no primer pin configured";
-        return false;
+        return PrimerFireResult_t::kRejected;
     }
     for (const auto pin : config_.pins) {
         if (this->gpio_.SetPinValue(pin, kPrimer_on, config_.active_time_ms) != core::ErrorCode::kOk) {
             prim_logger.LogError() << "Failed to enable primer pin " << static_cast<int>(pin);
-            return false;
+            return PrimerFireResult_t::kGpioError;
         }
     }
     // primerState = PrimerState_t::kFIRED;
     prim_logger.LogInfo() << "Primer fired (active_time_ms=" << config_.active_time_ms << ")";
-    return true;
+    return PrimerFireResult_t::kFired;
 }
 PrimerState_t PrimerController::GetPrimerState() const noexcept {
     return primerState;

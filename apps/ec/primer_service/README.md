@@ -10,9 +10,9 @@ Zapłonnik / primer — impuls GPIO i diagnostyka ciągłości na ADC.
 
 Stany `PrimerState_t`: `kUNKNOWN`(0), `kNOT_CONNECTED`(1), `kCONNECTED`(2), `kSHORT_CIRCUIT`(3), `kFIRED`(4). Kod ustawia tylko `kUNKNOWN`/`kNOT_CONNECTED`/`kCONNECTED` (napięcie ≥ 1.5 V → `kCONNECTED`); `kSHORT_CIRCUIT` i `kFIRED` nie są nigdy ustawiane.
 
-- `EnablePrimer()` — wymaga `kCONNECTED`; GPIO 13 HIGH z `active_time=2500` (parametr `auto_disable` jest ignorowany).
+- `EnablePrimer()` — wymaga `kCONNECTED`; GPIO 13 HIGH z `active_time=2500` (parametr `auto_disable` jest ignorowany). Zwraca `PrimerFireResult_t`: `kFired`, `kRejected` (stan ≠ `kCONNECTED`) albo `kGpioError` (błąd `SetPinValue`).
 - `VerifyPrimerConection` — odczyt ADC kanał 3 (co 1 s).
-- DID 23: pusty write = `EnablePrimer()` (te same warunki); read nieobsługiwany.
+- DID 23: pusty write = `EnablePrimer()` (te same warunki); odpowiedź pozytywna tylko przy `kFired`, odmowa → NRC 0x22 (`conditionsNotCorrect`), błąd GPIO → NRC 0x72 (`programmingFailure`); read nieobsługiwany.
 - Piny i czas impulsu: `PrimerController::Initialize` czyta `etc/config.json` (`deployment/apps/prim_service/config_<Plytka>.json`, sekcja `primer`: `primer_ids`, `active_time`); pin 13 i 2500 ms to tylko fallback, gdy brak configu/sekcji albo wartość jest niepoprawna (`Warn` w logu).
 
 ## Cykl życia
@@ -64,7 +64,7 @@ Powrót pinu na LOW po 2500 ms wykonuje `gpio_server` (impuls `time_period`). Po
 | `SetPinValue` zwraca błąd | `LogError`, `StartPrime` → `false` |
 | brak odczytu ADC | stan bez zmian, brak logu |
 | DID write z niepustym payloadem | `kInvalidMessageLengthFormat` |
-| DID write poprawny | zawsze sukces UDS — wynik `EnablePrimer()` jest ignorowany |
+| DID write poprawny | `kFired` → odpowiedź pozytywna; `kRejected` → NRC 0x22 (`kConditionsNotCorrect`); `kGpioError` → NRC 0x72 (`kProgrammingFailure`) |
 | DID read | `kSubFunctionNotSupported` |
 | `Engine` | wynik `StartPrime` jest ignorowany przez `engine_service` |
 
