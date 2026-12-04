@@ -42,4 +42,5 @@ cc_library(
         "app.hpp",
         "primer_did.hpp"
     ],
+    visibility = ["//apps/ec/primer_service/ut:__pkg__"],
 )

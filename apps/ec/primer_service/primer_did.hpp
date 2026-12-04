@@ -20,14 +20,14 @@
 #include "ara/com/com_error_domain.h"
 #include "ara/diag/generic_data_identifier.h"
 #include "ara/diag/uds_error_domain.h"
-#include "apps/ec/primer_service/controller/primer_controller.hpp"
+#include "apps/ec/primer_service/controller/primer_fire.hpp"
 namespace srp {
 namespace primer {
 
 
 class PrimerDID : public ara::diag::GenericDiD {
  private:
-  std::shared_ptr<PrimerController> handler_;
+  std::shared_ptr<IPrimerFire> handler_;
   /**
    * @brief Callback for 0x22 UDS job (Read data by id) *optional
    *
@@ -44,12 +44,19 @@ class PrimerDID : public ara::diag::GenericDiD {
       return ara::diag::MakeErrorCode(
         ara::diag::UdsDiagErrc::kInvalidMessageLengthFormat);
     }
-    handler_->EnablePrimer();
-    return {};
+    switch (handler_->EnablePrimer(true)) {
+      case PrimerFireResult_t::kFired:
+        return {};
+      case PrimerFireResult_t::kGpioError:
+        return ara::diag::MakeErrorCode(ara::diag::UdsDiagErrc::kProgrammingFailure);
+      case PrimerFireResult_t::kRejected:
+      default:
+        return ara::diag::MakeErrorCode(ara::diag::UdsDiagErrc::kConditionsNotCorrect);
+    }
   }
 
  public:
-  PrimerDID(const ara::core::InstanceSpecifier& instance, std::shared_ptr<PrimerController> handler)
+  PrimerDID(const ara::core::InstanceSpecifier& instance, std::shared_ptr<IPrimerFire> handler)
                         : ara::diag::GenericDiD{instance}, handler_(handler) {
       }
 };

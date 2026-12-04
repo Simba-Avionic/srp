@@ -13,6 +13,7 @@ cc_library(
     ],
     hdrs = [
         "primer_controller.hpp",
+        "primer_fire.hpp",
     ],
     visibility = ["//visibility:public"],
 )

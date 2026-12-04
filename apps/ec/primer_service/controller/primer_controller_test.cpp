@@ -56,7 +56,7 @@ TEST_F(PrimerControllerTest, ThreeConsecutiveReadErrorsGiveUnknown) {
   Read(kError);
   Read(kError);
   EXPECT_EQ(ctrl_->GetPrimerState(), PrimerState_t::kUNKNOWN);
-  EXPECT_FALSE(ctrl_->EnablePrimer()) << "F-05: EnablePrimer must refuse in UNKNOWN";
+  EXPECT_EQ(ctrl_->EnablePrimer(), PrimerFireResult_t::kRejected) << "F-05: EnablePrimer must refuse in UNKNOWN";
 }
 
 TEST_F(PrimerControllerTest, GoodReadResetsErrorCounter) {
