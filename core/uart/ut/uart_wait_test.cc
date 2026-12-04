@@ -113,6 +113,48 @@ TEST_F(UartWaitTest, NoFdLeak) {
   }
   EXPECT_EQ(count(), before);
 }
+
+// S-A7-13: peer hung up (closed pty master) -> poll() reports POLLHUP at once; WaitForData must still wait out the
+// timeout instead of returning immediately (the RX loops of the radio apps spun at 100% CPU) ...
+TEST(UartWaitHangup, HungUpPortWaitsOutTimeout) {
+  int master = -1, slave = -1;
+  char name[128];
+  ASSERT_EQ(openpty(&master, &slave, name, nullptr, nullptr), 0);
+  srp::core::uart::UartDriver uart;
+  ASSERT_TRUE(uart.Open(name, srp::core::uart::UartConfig::Mavlink(57600)));
+  close(master);
+  const std::stop_source src;
+  const auto t0 = Clock::now();
+  EXPECT_FALSE(uart.WaitForData(milliseconds(250), src.get_token()));
+  const auto dt = MsSince(t0);
+  EXPECT_GE(dt, 200);
+  EXPECT_LT(dt, 600);
+  uart.Close();
+  close(slave);
+}
+
+// ... and a stop request must still interrupt that wait promptly.
+TEST(UartWaitHangup, StopInterruptsWaitOnHungUpPort) {
+  int master = -1, slave = -1;
+  char name[128];
+  ASSERT_EQ(openpty(&master, &slave, name, nullptr, nullptr), 0);
+  srp::core::uart::UartDriver uart;
+  ASSERT_TRUE(uart.Open(name, srp::core::uart::UartConfig::Mavlink(57600)));
+  close(master);
+  std::stop_source src;
+  Clock::time_point t_stop;
+  std::thread s([&] {
+    std::this_thread::sleep_for(milliseconds(100));
+    t_stop = Clock::now();
+    src.request_stop();
+  });
+  EXPECT_FALSE(uart.WaitForData(milliseconds(2000), src.get_token()));
+  const auto after_stop = MsSince(t_stop);
+  s.join();
+  EXPECT_LT(after_stop, 50);
+  uart.Close();
+  close(slave);
+}
 #endif
 
 // (e) sim: ta sama semantyka
