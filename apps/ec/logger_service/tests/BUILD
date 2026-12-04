@@ -20,6 +20,7 @@ cc_test(
     ],
     deps = [
         "//apps/ec/logger_service:logger_data_type_lib",
+        "//apps/ec/logger_service/service:log_filename",
         "//core/common:condition_lib",
         "//core/csvdriver",
         "//core/time:sys_time_change_lib",
@@ -33,4 +34,13 @@ cc_test(
         "@srp_platform//ara/log",
     ],
     size = "medium",
+)
+
+cc_test(
+    name = "log_filename_test",
+    srcs = ["log_filename_test.cc"],
+    deps = [
+        "//apps/ec/logger_service/service:log_filename",
+        "@com_google_googletest//:gtest_main",
+    ],
 )
