@@ -3,8 +3,8 @@ cc_library(
     deps = [
         "@srp_platform//ara/exec:adaptive_application_lib",
         "//core/common:condition_lib",
-        "//deployment/apps/fc/gps_app:someip_lib",
-        "//deployment/apps/fc/gps_app:ara",
+        "//deployment/apps/gps_app:someip_lib",
+        "//deployment/apps/gps_app:ara",
         "//core/gps:gps_data_parser",
         "//core/uart:uart_driver",
         "//mw/gpio_server/controller:gpio_controller",
@@ -15,7 +15,7 @@ cc_library(
     hdrs = [
         "gps_app.hpp",
     ],
-    visibility = ["//apps/fc/gps_service:__subpackages__",],
+    visibility = ["//apps/ec/gps_service:__subpackages__",],
 )
 
 cc_binary(
@@ -27,6 +27,6 @@ cc_binary(
         "//deployment:__subpackages__",
     ],
     deps = [
-        "//apps/fc/gps_service:gps_app_lib",
+        "//apps/ec/gps_service:gps_app_lib",
     ],
 )

@@ -1,12 +1,12 @@
 {
     "include": [
-        "deployment/system_definition/someip/fc/gps_service/service.json"
+        "deployment/system_definition/someip/gps_service/service.json"
     ],
     "package": "srp.apps",
     "adaptive_application": {
         "GPSApp": {
             "app": {
-                "functional_groups":[
+                "functional_groups": [
                     "Running",
                     "SafetyMode"
                 ],
