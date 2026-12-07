@@ -59,6 +59,10 @@ core::ErrorCode PCA9685::InitializePCA() {
         pac_logger_.LogWarn() << "PCA9685.InitializePCA: failed to write MODE1 wake command";
         return core::ErrorCode::kInitializeError;
     }
+    if (this->i2c_->Write(PCA9685_ADDRESS, {MODE1_REG, 0x51}) != core::ErrorCode::kOk) {
+        pac_logger_.LogWarn() << "PCA9685.InitializePCA: failed to enable external clock";
+        return core::ErrorCode::kInitializeError;
+    }
     if (this->i2c_->Write(PCA9685_ADDRESS, {PRESCALE_REG, PRESCALE_50_HZ_VALUE}) != core::ErrorCode::kOk) {
         pac_logger_.LogWarn() << "PCA9685.InitializePCA: failed to set prescaler";
         return core::ErrorCode::kInitializeError;
