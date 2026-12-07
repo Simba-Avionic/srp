@@ -39,7 +39,7 @@ void DiscoveryManager::Init(const std::string& ip, const uint8_t ntp_class, cons
     local_node_.ip_numeric = ip_numeric_opt.value();
     local_node_.ntp_class = ntp_class;
     local_node_.holdover = holdover;
-    local_node_.last_seen = std::chrono::steady_clock::now();
+    local_node_.last_seen = core::clock::TimerDriver::Now();
 
     cleanup_thread_ = std::jthread([this](std::stop_token token) {
         cleanup_thread_loop(token);
@@ -59,7 +59,7 @@ void DiscoveryManager::SetLocalNodeHoldover(const bool newHoldover) {
 void DiscoveryManager::RemoveExpiredNodes() {
     std::lock_guard<std::mutex> lock(map_mutex_);
 
-    const auto now = std::chrono::steady_clock::now();
+    const auto now = core::clock::TimerDriver::Now();
 
     for (auto it = neighbors_.begin(); it != neighbors_.end(); ) {
         const auto delta = std::chrono::duration_cast<std::chrono::seconds>(now - it->second.last_seen).count();
@@ -99,7 +99,7 @@ void DiscoveryManager::UpdateNode(const std::string& ip, const uint8_t ntp_class
     node.ip_numeric = ip_numeric_opt.value();
     node.ntp_class = ntp_class;
     node.holdover = holdover;
-    node.last_seen = std::chrono::steady_clock::now();
+    node.last_seen = core::clock::TimerDriver::Now();
 }
 
 /**

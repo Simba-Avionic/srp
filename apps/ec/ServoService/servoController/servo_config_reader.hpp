@@ -147,8 +147,8 @@ class ConfigReader {
         }
 
         if (state == ToRaw(ServoState::kOpen)) {
-            auto new_closing_time = Clock::now();
-            new_closing_time += std::chrono::milliseconds(it->second.auto_closing);
+            const auto new_closing_time = core::clock::TimerDriver::DeadlineFromNow(
+                core::clock::Milliseconds(it->second.auto_closing));
             it->second.open_time_end = std::max(it->second.open_time_end, new_closing_time);
         }
         return true;

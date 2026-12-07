@@ -22,6 +22,7 @@
 #include <cstring>
 #include <cstdint>
 #include <optional>
+#include "core/clock/timer_driver.hpp"
 #include "core/uart/uart_driver.hpp"
 namespace srp {
 namespace core {
@@ -100,10 +101,10 @@ bool UartDriver::WaitForData(std::chrono::milliseconds timeout, const std::stop_
             const ssize_t unused = write(efd, &one, sizeof(one));
             static_cast<void>(unused);
         }};
-        const auto deadline = std::chrono::steady_clock::now() + timeout;
+        const auto deadline = clock::TimerDriver::DeadlineFromNow(timeout);
         while (true) {
-            const auto left = std::chrono::duration_cast<std::chrono::milliseconds>(
-                deadline - std::chrono::steady_clock::now()).count();
+            const auto left = std::chrono::duration_cast<clock::Milliseconds>(
+                deadline - clock::TimerDriver::Now()).count();
             if (left < 0) {
                 break;
             }

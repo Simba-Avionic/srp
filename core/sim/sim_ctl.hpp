@@ -34,6 +34,8 @@
 #include <string>
 #include <vector>
 
+#include "core/clock/timer_driver.hpp"
+
 namespace srp {
 namespace core {
 namespace sim {
@@ -44,8 +46,8 @@ inline std::string Dir() {
 }
 
 inline int64_t SteadyMs() {
-  return std::chrono::duration_cast<std::chrono::milliseconds>(
-      std::chrono::steady_clock::now().time_since_epoch()).count();
+  return std::chrono::duration_cast<clock::Milliseconds>(
+      clock::TimerDriver::Now().time_since_epoch()).count();
 }
 
 inline int64_t WallMs() {

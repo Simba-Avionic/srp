@@ -11,6 +11,7 @@
 
 #include "refuel_controller.hpp"
 #include "ara/log/log.h"
+#include "core/clock/timer_driver.hpp"
 
 namespace srp {
 namespace apps {
@@ -31,14 +32,14 @@ namespace {
 template <typename T, size_t N> class MovingAveragePredictor {
  private:
     std::array<T, N> buffer{};
-    std::array<std::chrono::steady_clock::time_point, N> timestamps{};
+    std::array<core::clock::TimePoint, N> timestamps{};
     size_t head{0};
     size_t count{0};
 
  public:
     void addSample(T val) {
         buffer[head] = val;
-        timestamps[head] = std::chrono::steady_clock::now();
+        timestamps[head] = core::clock::TimerDriver::Now();
         head = (head + 1) % N;
         if (count < N) count++;
     }
@@ -188,7 +189,7 @@ template <typename T, size_t N> class MovingAveragePredictor {
         ara::log::LogInfo() << "Starting pressure test for tank: " << config.tank_name;
 
         MovingAveragePredictor<double, 10> pressure_filter;
-        auto start_time = std::chrono::steady_clock::now();
+        auto start_time = core::clock::TimerDriver::Now();
         bool target_reached = false;
 
         set_gs_main_valve_position(kGS_valve_position_open50);
@@ -201,7 +202,8 @@ template <typename T, size_t N> class MovingAveragePredictor {
                 break;
             }
 
-            if (std::chrono::steady_clock::now() - start_time > std::chrono::seconds(config.max_tanking_time_s)) {
+            if (core::clock::TimerDriver::HasElapsed(
+                    start_time, core::clock::Seconds(config.max_tanking_time_s))) {
                 break;
             }
 
@@ -226,12 +228,13 @@ template <typename T, size_t N> class MovingAveragePredictor {
 
         ara::log::LogInfo() << "Target pressure reached during pressure test for tank: " << config.tank_name;
 
-        auto stabilization_start = std::chrono::steady_clock::now();
+        auto stabilization_start = core::clock::TimerDriver::Now();
         while (state.load() == RefuelingState_t::PRESSURE_TEST) {
             pressure_filter.addSample(static_cast<double>(tank_pressure.load()));
 
-            if (std::chrono::steady_clock::now() - stabilization_start >
-                    std::chrono::milliseconds(timeouts.pressure_stabilization_time_ms)) {
+            if (core::clock::TimerDriver::HasElapsed(
+                    stabilization_start,
+                    core::clock::Milliseconds(timeouts.pressure_stabilization_time_ms))) {
                 break;
             }
 
@@ -248,12 +251,13 @@ template <typename T, size_t N> class MovingAveragePredictor {
         double start_test_pressure = pressure_filter.getAverage();
         double drop_limit = start_test_pressure * ((100.0 - config.test_max_drop_percent) / 100.0);
 
-        auto test_start = std::chrono::steady_clock::now();
+        auto test_start = core::clock::TimerDriver::Now();
 
         while (state.load() == RefuelingState_t::PRESSURE_TEST) {
             pressure_filter.addSample(static_cast<double>(tank_pressure.load()));
 
-            if (std::chrono::steady_clock::now() - test_start > std::chrono::seconds(timeouts.pressure_test_time_s)) {
+            if (core::clock::TimerDriver::HasElapsed(
+                    test_start, core::clock::Seconds(timeouts.pressure_test_time_s))) {
                 break;
             }
 
@@ -282,8 +286,8 @@ template <typename T, size_t N> class MovingAveragePredictor {
         ara::log::LogInfo() << "Starting refuelling for tank: " << config.tank_name;
         set_gs_main_valve_position(kGS_valve_position_open100);
 
-        const auto start_time = std::chrono::steady_clock::now();
-        const auto max_duration = std::chrono::seconds(config.max_tanking_time_s);
+        const auto start_time = core::clock::TimerDriver::Now();
+        const auto max_duration = core::clock::Seconds(config.max_tanking_time_s);
 
         MovingAveragePredictor<double, 10> flow_predictor;
 
@@ -297,7 +301,7 @@ template <typename T, size_t N> class MovingAveragePredictor {
                 }
             }
 
-            if (std::chrono::steady_clock::now() - start_time > max_duration) {
+            if (core::clock::TimerDriver::HasElapsed(start_time, max_duration)) {
                 ara::log::LogError() << "Max refuelling time exceeded! Aborting refueling sequence for tank: "
                     << config.tank_name;
                 Abort();
