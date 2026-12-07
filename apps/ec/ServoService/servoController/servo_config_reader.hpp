@@ -20,13 +20,14 @@
 #include <algorithm>
 #include <string>
 
+#include "core/clock/timer_driver.hpp"
 #include "core/json/json_parser.h"
 #include "ara/log/log.h"
 #include "apps/ec/ServoService/servoController/servo_state.hpp"
 
 namespace srp {
 namespace service {
-using Clock = std::chrono::steady_clock;
+using Clock = core::clock::Clock;
 
 struct ServoRuntimeConfig {
   using timepoint = Clock::time_point;

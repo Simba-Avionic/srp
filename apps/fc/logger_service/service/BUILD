@@ -12,6 +12,7 @@ cc_binary(
     deps = [
         "@srp_platform//ara/exec:adaptive_application_lib",
         "//apps/fc/logger_service:logger_data_type_lib",
+        "//core/clock:clock",
         "//core/common:condition_lib",
         "//core/csvdriver",
         "//core/time:sys_time_change_lib",

@@ -238,13 +238,10 @@ void EnvService::GenericPressureLoop(
             ara::log::LogWarn() << "Don't receive new " << label;
         }
 
-        auto duration = core::clock::TimerDriver::ElapsedSince(start);
+        ara::log::LogDebug() << label << " loop taken: "
+                             << core::clock::TimerDriver::ElapsedMsSince(start) << "ms";
 
-        ara::log::LogDebug() << label << " loop taken: " << duration.count() << "ms";
-
-        if (duration < delay) {
-            core::condition::wait_for(delay - duration, token);
-        }
+        core::clock::TimerDriver::WaitRemaining(start, delay, token);
     }
 }
 

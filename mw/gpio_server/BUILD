@@ -17,6 +17,7 @@ cc_library(
         "//mw/gpio_server/data:gpio_com_data",
         "//core/json:simba_json",
         "@srp_platform//ara/exec:adaptive_application_lib",
+        "//core/clock:clock",
         "//core/common:condition_lib",
         "//communication-core/sockets:socket_ipc",
         "@srp_platform//ara/diag:uds_lib",

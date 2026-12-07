@@ -13,6 +13,7 @@ cc_binary(
         "@srp_platform//ara/exec:adaptive_application_lib",
         "@srp_platform//ara/log",
         "//core/binary_file_writer:binary_file_lib",
+        "//core/clock:clock",
         "//core/common:condition_lib",
         "//core/json:simba_json",
         "//deployment/apps/logger_service:someip_lib",

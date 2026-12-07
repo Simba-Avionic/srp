@@ -21,6 +21,7 @@
 #include <vector>
 
 #include "ara/log/logging_menager.h"
+#include "core/clock/timer_driver.hpp"
 #include "core/common/error_code.h"
 #include "apps/ec/ServoService/servoController/servo_config_reader.hpp"
 #include "apps/ec/ServoService/servoController/servo_driver.hpp"
@@ -28,7 +29,7 @@
 
 namespace srp {
 namespace service {
-using Clock = std::chrono::steady_clock;
+using Clock = core::clock::Clock;
 
 struct Pulsing_t {
   uint8_t pulse_state;
