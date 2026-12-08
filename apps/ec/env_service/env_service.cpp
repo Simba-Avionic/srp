@@ -20,6 +20,7 @@
 #include "ara/log/log.h"
 #include "srp/env/EnvAppSkeleton.h"
 #include "mw/i2c_service/controller/ads7828/controller.hpp"
+#include "core/clock/timer_driver.hpp"
 
 namespace srp {
 namespace envService {
@@ -212,7 +213,7 @@ void EnvService::GenericPressureLoop(
             auto& eventIpc,
             auto& eventUdp) {
     while (!token.stop_requested()) {
-        auto start = std::chrono::steady_clock::now();
+        auto start = core::clock::TimerDriver::Now();
         std::optional<float> pressValue;
         {
             std::lock_guard<std::mutex> lock(press_mtx_);
@@ -237,14 +238,10 @@ void EnvService::GenericPressureLoop(
             ara::log::LogWarn() << "Don't receive new " << label;
         }
 
-        auto end = std::chrono::steady_clock::now();
-        auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
+        ara::log::LogDebug() << label << " loop taken: "
+                             << core::clock::TimerDriver::ElapsedMsSince(start) << "ms";
 
-        ara::log::LogDebug() << label << " loop taken: " << duration.count() << "ms";
-
-        if (duration < delay) {
-            core::condition::wait_for(delay - duration, token);
-        }
+        core::clock::TimerDriver::WaitRemaining(start, delay, token);
     }
 }
 

@@ -18,6 +18,7 @@ cc_library(
         "@srp_platform//ara/core:Result",
         "@srp_platform//ara/log",
         "@srp_platform//ara/com:com_error_domain",
+        "//core/clock:clock",
         "//core/uart:Iuart_driver",
     ] + select({
         "//:sim": ["//core/sim:sim_ctl"],

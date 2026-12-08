@@ -19,12 +19,13 @@
 #include <algorithm>
 #include <vector>
 #include "ara/log/logging_menager.h"
+#include "core/clock/timer_driver.hpp"
 
 namespace srp {
 namespace core {
 
 using OnTimerCallback = std::function<void()>;
-using time_t =  std::chrono::time_point<std::chrono::steady_clock>;
+using time_t = clock::TimePoint;
 
 struct OnTimerCallback_t {
     const OnTimerCallback callback;

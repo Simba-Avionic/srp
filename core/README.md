@@ -52,6 +52,7 @@ flowchart TB
 | [i2c](i2c/README.md) | Magistrala I2C (`/dev/i2c-2`) |
 | [uart](uart/README.md) | Port szeregowy POSIX |
 | [temp](temp/README.md) | Czujniki 1-Wire (DS18B20) |
+| [clock](clock/README.md) | Zegar monotoniczny, stoper, deadline |
 | [time](time/README.md) | Zmiana czasu systemowego |
 | [timestamp](timestamp/README.md) | Wspólna oś czasu (SHM) |
 | [gps](gps/README.md) | Parser NMEA |

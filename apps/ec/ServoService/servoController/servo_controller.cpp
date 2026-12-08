@@ -27,7 +27,7 @@ ServoController::ServoController():
 
 void ServoController::closingThreadLoop(const std::stop_token& token) {
     while (!token.stop_requested()) {
-      auto now = Clock::now();
+      auto now = core::clock::TimerDriver::Now();
       auto can_sleep_for = std::chrono::milliseconds(1000);
       const auto ids = servo_cfg_mng.GetServosID();
       for (const auto& id : ids) {
@@ -62,7 +62,7 @@ void ServoController::closingThreadLoop(const std::stop_token& token) {
 
 void ServoController::pulsingThreadLoop(const std::stop_token& token) {
   while (!token.stop_requested()) {
-    auto now = Clock::now();
+    auto now = core::clock::TimerDriver::Now();
     auto can_sleep_for = std::chrono::milliseconds(1000);
     const auto ids = servo_cfg_mng.GetServosID();
     for (const auto& id : ids) {
@@ -88,7 +88,7 @@ void ServoController::pulsingThreadLoop(const std::stop_token& token) {
           pulsing_db.erase(id);  // otwarcie na stale konczy pulsowanie
           continue;
         }
-        auto now = Clock::now();
+        auto now = core::clock::TimerDriver::Now();
         if (now >= pulse_cfg->second.pulse_deadline) {
           pulse_cfg->second.pulse_state = !pulse_cfg->second.pulse_state;
           servo_ctr_.SetServoPosition(cfg.value(), pulse_cfg->second.pulse_state);
@@ -171,7 +171,8 @@ bool ServoController::AutoSetServoPosition(const uint8_t actuator_id,
     return true;  // bez pulsowania i bez auto-zamykania
   }
   if (cfg.value().pulsing_time != 0) {
-    const auto pulse_deadline = Clock::now() + std::chrono::milliseconds(cfg.value().pulsing_time);
+    const auto pulse_deadline = core::clock::TimerDriver::DeadlineFromNow(
+        core::clock::Milliseconds(cfg.value().pulsing_time));
     std::lock_guard<std::mutex> lock(pulsing_mtx_);
     pulsing_db[actuator_id] = Pulsing_t{.pulse_state = 1, .pulse_deadline = pulse_deadline};
     logger_.LogDebug() << "ServoController.AutoSetServoPosition: enabled pulsing for actuator "

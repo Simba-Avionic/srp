@@ -7,6 +7,7 @@ cc_library(
         "servo_driver.hpp",
     ],
     deps = [
+        "//core/clock:clock",
         "//core/common:core",
         "//mw/gpio_server/controller:gpio_controller",
         "//mw/i2c_service/controller/pca9685:pca9685_controller",
@@ -28,6 +29,7 @@ cc_library(
         "servo_state.hpp",
     ],
     deps = [
+        "//core/clock:clock",
         "//core/json:simba_json",
         "@srp_platform//ara/log",
         "//core/common:common_types",

@@ -2,6 +2,7 @@ cc_binary(
     name = "radio_service",
     deps = [
         "@srp_platform//ara/exec:adaptive_application_lib",
+        "//core/clock:clock",
         "//apps/fc/radio_service:telemetry_provider",
         "//apps/fc/radio_service:someip_controller",
         "//deployment/apps/fc/radio_app:ara",
@@ -26,6 +27,7 @@ cc_library(
     hdrs = ["gs_hb_guider.hpp"],
     visibility = ["//visibility:public"],
     deps = [
+        "//core/clock:clock",
         "//core/common:condition_lib",
         "//core/rocket_machine_state:rocket_state_base",
         "@srp_platform//ara/log",
@@ -43,6 +45,7 @@ cc_library(
     visibility = ["//visibility:public"],
     deps = [
         "@srp_platform//ara/log",
+        "//core/clock:clock",
         "//apps/fc/radio_service:event_data",
         "//deployment/apps/fc/radio_app:someip_lib",
         "//apps/fc/recovery_service:ParachuteController",
@@ -80,6 +83,7 @@ cc_library(
     deps = [
         "@srp_mavlink//:simba_mavlink",
         "@srp_platform//ara/log",
+        "//core/clock:clock",
         "//apps/fc/radio_service:event_data",
         "//core/timestamp:timestamp_controller",
         "//apps/ec/primer_service/controller:primer_controller",

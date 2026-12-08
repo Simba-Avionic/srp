@@ -27,8 +27,9 @@
 #include "nlohmann/json.hpp"
 #include "mw/gpio_server/gpio_mw_did.h"
 #include "ara/log/log.h"
+#include "core/clock/timer_driver.hpp"
 
-using timepoint = std::chrono::steady_clock::time_point;
+using timepoint = srp::core::clock::TimePoint;
 typedef uint8_t CallbackId;
 typedef uint8_t PinId;
 

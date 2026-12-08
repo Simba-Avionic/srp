@@ -17,6 +17,7 @@
 #include "simba/mavlink.h"
 #include "simba/simba.h"
 #include "apps/fc/radio_service/event_data.h"
+#include "core/clock/timer_driver.hpp"
 #include "core/timestamp/timestamp_driver.hpp"
 #include "apps/ec/primer_service/controller/primer_controller.hpp"
 
@@ -26,7 +27,7 @@ namespace apps {
 namespace radio {
 using RocketState_t = core::rocketState::RocketState_t;
 using PrimerState_t = srp::primer::PrimerState_t;
-using timepoint = std::chrono::steady_clock::time_point;
+using timepoint = core::clock::TimePoint;
 
 class TelemetryProvider {
  public:

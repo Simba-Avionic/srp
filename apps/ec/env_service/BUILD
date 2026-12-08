@@ -33,5 +33,6 @@ cc_binary(
         "//communication-core/sockets:socket_ipc",
         "//mw/i2c_service/controller/adcsensor:adc_sensor_controller",
         "//mw/i2c_service/controller/24lc32at/eeprom_config:eeprom_config",
+        "//core/clock:clock"
     ],
 )

@@ -16,6 +16,7 @@
 #include <sstream>
 #include <iomanip>
 #include "apps/fc/env_service/env_service.hpp"
+#include "core/clock/timer_driver.hpp"
 #include "core/common/condition.h"
 #include "ara/log/log.h"
 #include "core/json/json_parser.h"
@@ -238,7 +239,7 @@ int EnvServiceFc::Run(const std::stop_token& token) {
     }
 
     while (!token.stop_requested()) {
-        const auto start = std::chrono::steady_clock::now();
+        const auto start = core::clock::TimerDriver::Now();
         const auto pressValue = this->bme->getPressure();
         const auto tempValue = this->bme->getTemperature();
         const auto humValue = this->bme->getHumidity();
@@ -250,12 +251,10 @@ int EnvServiceFc::Run(const std::stop_token& token) {
         } else {
             ara::log::LogWarn() << "dont receive new data";
         }
-        auto end = std::chrono::steady_clock::now();
-        auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
-        ara::log::LogDebug() << "loop taken:" << duration.count() << "ms";
-        if (duration < std::chrono::milliseconds(kBME280_delay_ms)) {
-            core::condition::wait_for(std::chrono::milliseconds(kBME280_delay_ms) - duration, token);  // 1 Hz
-        }
+        ara::log::LogDebug() << "loop taken:"
+                             << core::clock::TimerDriver::ElapsedMsSince(start) << "ms";
+        core::clock::TimerDriver::WaitRemaining(
+            start, core::clock::Milliseconds(kBME280_delay_ms), token);  // 1 Hz
     }
 
     service_ipc.StopOffer();
