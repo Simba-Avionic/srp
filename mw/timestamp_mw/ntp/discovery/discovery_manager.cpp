@@ -28,11 +28,11 @@ std::optional<uint32_t> DiscoveryManager::IpToUint32(const std::string& ip) {
     return std::nullopt;
 }
 
-void DiscoveryManager::Init(const std::string& ip, const uint8_t ntp_class, const bool holdover) {
+bool DiscoveryManager::Init(const std::string& ip, const uint8_t ntp_class, const bool holdover) {
     const auto ip_numeric_opt = IpToUint32(ip);
     if (!ip_numeric_opt.has_value()) {
         ara::log::LogError() << "Discovery Manager init failed. Provided invalid ip string for local node.";
-        return;
+        return false;
     }
 
     local_node_.ip = ip;
@@ -44,6 +44,7 @@ void DiscoveryManager::Init(const std::string& ip, const uint8_t ntp_class, cons
     cleanup_thread_ = std::jthread([this](std::stop_token token) {
         cleanup_thread_loop(token);
     });
+    return true;
 }
 
 void DiscoveryManager::SetLocalNodeHoldover(const bool newHoldover) {
