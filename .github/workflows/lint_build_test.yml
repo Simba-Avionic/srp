@@ -7,6 +7,13 @@ on:
     branches:
       - master
   merge_group:
+  # Reczne uruchomienie: Actions -> "Lint, build and test SRP" -> Run workflow (dowolny branch)
+  workflow_dispatch:
+    inputs:
+      qemu:
+        description: "Uruchom tez testy funkcjonalne QEMU"
+        type: boolean
+        default: false
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -70,7 +77,9 @@ jobs:
     name: QEMU functional (PR)
 
     needs: [cpplint, build-and-test]
-    if: github.event_name == 'pull_request' && !github.event.pull_request.draft
+    if: >-
+      (github.event_name == 'pull_request' && !github.event.pull_request.draft) ||
+      (github.event_name == 'workflow_dispatch' && inputs.qemu)
     runs-on: ubuntu-latest
     timeout-minutes: 70
     steps:
