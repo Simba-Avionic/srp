@@ -13,6 +13,7 @@
 #include <memory>
 #include <utility>
 #include "apps/ec/radio_service/event_data.h"
+#include "apps/ec/radio_service/handler_guard.h"
 #include "apps/fc/recovery_service/parachute_controller.hpp"
 #include "apps/ec/primer_service/controller/primer_controller.hpp"
 
@@ -44,20 +45,20 @@ class SomeIPController {
   PrimerServiceProxy primer_service_proxy;
   std::shared_ptr<PrimerServiceHandler> primer_service_handler;
   ServoServiceProxy servo_service_proxy;
-  std::shared_ptr<ServoServiceHandler> servo_service_handler;
+  GuardedHandler<ServoServiceHandler> servo_service_handler;
   env::EnvAppProxy env_service_proxy;
   std::shared_ptr<env::EnvAppHandler> env_service_handler;
   srp::env::EnvAppFcProxy env_fc_service_proxy;
   std::shared_ptr<env::EnvAppFcHandler> env_fc_service_handler;
   GPSServiceProxy gps_service_proxy;
   std::shared_ptr<GPSServiceHandler> gps_service_handler;
-  std::shared_ptr<MainServiceHandler> main_service_handler;
+  GuardedHandler<MainServiceHandler> main_service_handler;
   MainServiceProxy main_service_proxy;
-  std::shared_ptr<EngineServiceHandler> engine_service_handler;
+  GuardedHandler<EngineServiceHandler> engine_service_handler;
   EngineServiceProxy engine_service_proxy;
   std::shared_ptr<RecoveryServiceHandler> recovery_service_handler;
   RecoveryServiceProxy recovery_service_proxy;
-  std::shared_ptr<FuelServiceHandler> fuel_service_handler;
+  GuardedHandler<FuelServiceHandler> fuel_service_handler;
   FuelServiceProxy fuel_service_proxy;
   void SomeIpInit();
 
