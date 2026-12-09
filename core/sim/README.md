@@ -33,7 +33,7 @@ Domyślnie wszystkie piny = 0, kierunek IN.
 
 ```
 gpio <pin> value <0|1>                   # wartość wejścia (getValue)
-gpio <pin> fault set|get|any [count N]   # setValue -> kError; getValue -> 0xFF
+gpio <pin> fault set|get|any [count N]   # setValue -> kError; getValue -> nullopt
 gpio <pin> delay <ms>                    # każda operacja na pinie trwa ms
 ```
 
@@ -99,7 +99,7 @@ Przykład (heartbeat MAVLink v1 w kolejce RX radia): `uart /dev/ttyS1 rx fe 09 0
 
 ## Różnice względem prawdziwych driverów
 
-- GPIO: usterka `fault … set` jest zużywana przez `initializePin`, `setValue` i `setDirection` (wszystkie zapisują w sysfs); `initializePin` i `setDirection` zwracają wtedy `kError`. Usterka odczytu zwraca `static_cast<uint8_t>(ErrorCode::kError)` (= 2), tak jak realny `getValue`.
+- GPIO: usterka `fault … set` jest zużywana przez `initializePin`, `setValue` i `setDirection` (wszystkie zapisują w sysfs); `initializePin` i `setDirection` zwracają wtedy `kError`. Usterka odczytu zwraca `std::nullopt` z `getValue`, tak jak realny driver przy nieudanym odczycie.
 - I2C: `i2c reset` przywraca tylko stan wstrzykiwany z testu (napięcia ADC = 0, EEPROM 0x50 = domyślna konfiguracja) i nie kasuje rejestrów zapisanych przez aplikacje (PCA9685 0x70, LSM6DSOX 0x6A, BME280 0x76), jak prawdziwy układ; `i2c reset-all` przywraca cały model i przepisuje pliki stanu.
 - I2C: usterka w `Write(vector)` i `PageWrite` daje `kInitializeError`, w `Write(uint8)` — `kConnectionError` (jak `core/i2c/i2c_driver.cpp`). `Read(0)` zwraca pusty wektor.
 - UART: sim honoruje `timeout` z `Open` (deterministyczne czasy w testach); realny driver ignoruje ten parametr i ma `VTIME=10` na sztywno — rozbieżność do oceny przez testera.
