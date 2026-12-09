@@ -22,7 +22,7 @@ concurrency:
 env:
   # Prebuilt test container (Simba-Avionic/simba_avionics_dockers, qemu_test/); tools/qemu_test/qemu_test.sh image
   # pulls it and falls back to building tools/qemu_test/docker/Dockerfile when the pull fails.
-  QEMU_TEST_IMAGE: ghcr.io/simba-avionic/simba_avionics_dockers/qemu-test:1.9.0
+  QEMU_TEST_IMAGE: ghcr.io/simba-avionic/simba_avionics_dockers/qemu-test:latest
 
 jobs:
   cpplint:
