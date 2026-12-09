@@ -20,6 +20,11 @@ permissions:
   contents: read
 
 # Cala logika jest w tools/qemu_test/qemu_test.sh (build, image, run, report, cleanup) - tu tylko wywolania podkomend.
+env:
+  # Prebuilt test container (Simba-Avionic/simba_avionics_dockers, qemu_test/); tools/qemu_test/qemu_test.sh image
+  # pulls it and falls back to building tools/qemu_test/docker/Dockerfile when the pull fails.
+  QEMU_TEST_IMAGE: ghcr.io/simba-avionic/simba_avionics_dockers/qemu-test:1.9.0
+
 jobs:
   qemu-functional:
     name: QEMU functional
@@ -51,7 +56,7 @@ jobs:
         timeout-minutes: 20
         run: tools/qemu_test/qemu_test.sh build
 
-      - name: Build test container image
+      - name: Get test container image
         timeout-minutes: 10
         run: tools/qemu_test/qemu_test.sh image
 
@@ -104,7 +109,7 @@ jobs:
         timeout-minutes: 20
         run: tools/qemu_test/qemu_test.sh build
 
-      - name: Build test container image
+      - name: Get test container image
         timeout-minutes: 10
         run: tools/qemu_test/qemu_test.sh image
 

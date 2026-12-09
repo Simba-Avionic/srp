@@ -13,6 +13,8 @@
 #                  (they reproduce open findings F-xx), the result is informational (exit code 0)
 #     all        : both
 #   --no_cache   : bazel --nocache_test_results and rebuild of the docker image
+#   QEMU_TEST_IMAGE: test container image (default srp-qemu-test:latest, built from tools/qemu_test/docker);
+#                    a registry image (name with '/', e.g. the ghcr.io one used in CI) is pulled first, built on failure
 # Stages share state through qemu_test_results/ (*.status files) and a temp stage dir. The id is QEMU_TEST_RUN_ID;
 # the one-command form uses a unique id per process (parallel runs do not collide), separate stages default to "ci".
 # Needs: bazel, docker (current user allowed to use it), /dev/net/tun; ~1 GB RAM per guest.
@@ -120,12 +122,20 @@ do_build() {
 
 do_image() {
   need_docker
-  if [ "$NO_CACHE" = 1 ] || ! docker image inspect "$IMAGE" > /dev/null 2>&1; then
-    echo "== image: docker test container =="
-    "$RUNNER" build || die "docker image build failed"
-  else
+  if [ "$NO_CACHE" = 0 ] && docker image inspect "$IMAGE" > /dev/null 2>&1; then
     echo "== image: $IMAGE already present (use --no_cache to rebuild) =="
+    return 0
   fi
+  # a registry image (CI: QEMU_TEST_IMAGE=ghcr.io/...) is pulled; if the pull fails, build it from the local Dockerfile
+  if [ "$NO_CACHE" = 0 ] && [[ "$IMAGE" == */* ]]; then
+    echo "== image: pulling $IMAGE =="
+    if docker pull "$IMAGE"; then
+      return 0
+    fi
+    echo "== image: pull of $IMAGE failed, building it locally =="
+  fi
+  echo "== image: docker test container =="
+  "$RUNNER" build || die "docker image build failed"
 }
 
 # status file: "<rc> <seconds>" of the last run of a suite
