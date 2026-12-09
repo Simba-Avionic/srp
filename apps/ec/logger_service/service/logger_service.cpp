@@ -181,6 +181,7 @@ LoggerService::LoggerService():
 }
 
 void LoggerService::start_func_handler(const std::uint8_t status) {
+  std::lock_guard<std::mutex> lock(save_mtx_);
   ara::log::LogWarn() << "LoggerService::start_func_handler: status=" << status
                       << " save_thread_=" << (this->save_thread_ ? "set" : "null");
   if (status == 1 && this->save_thread_ && this->save_loop_done_.load()) {
