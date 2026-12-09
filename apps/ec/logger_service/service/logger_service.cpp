@@ -8,8 +8,10 @@
  * @copyright Copyright (c) 2024
  * 
  */
+#include <filesystem>  // NOLINT
 #include <utility>
 #include "apps/ec/logger_service/service/logger_service.hpp"
+#include "apps/ec/logger_service/service/log_filename.hpp"
 #include "ara/exec/adaptive_application.h"
 #include "core/common/condition.h"
 #include "ara/log/log.h"
@@ -23,7 +25,6 @@ namespace srp {
 namespace logger {
 
 namespace {
-  static constexpr std::string kloger_filename = "_log.csv";
   static constexpr std::string kloger_filename_prefix = "/home/root/";
   static constexpr uint16_t kSave_interval = 10;
   static constexpr auto kEnv_service_path_name = "srp/apps/FileLoggerApp/EnvApp";
@@ -52,9 +53,17 @@ void LoggerService::SaveLoop(const std::stop_token& token,
   csv::CSVDriver writer_;
   writer_.Init(std::make_unique<core::FileHandler>());
 
-  auto prefix = core::time::TimeChanger::ReadSystemTimeAsString();
-  std::string filename;
-  filename = kloger_filename_prefix + prefix.value_or("") + kloger_filename;
+  const auto filename_opt = MakeLogFilename(
+      kloger_filename_prefix, core::time::TimeChanger::ReadSystemTime(),
+      [](const std::string& path) {
+        std::error_code ec;
+        return std::filesystem::exists(path, ec);
+      });
+  if (!filename_opt.has_value()) {
+    ara::log::LogError() << "LoggerService::SaveLoop: No free log file name in " << kloger_filename_prefix;
+    return;
+  }
+  const std::string& filename = filename_opt.value();
 
   if (writer_.Open(filename, data.get_header()) != 0) {
     ara::log::LogError() << "LoggerService::SaveLoop: Failed to open file: " << filename;
