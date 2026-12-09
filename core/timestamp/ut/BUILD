@@ -19,3 +19,14 @@ cc_test(
         "@com_google_googletest//:gtest_main",
     ],
 )
+
+cc_test(
+    name = "timestamp_recovery_test",
+    srcs = ["timestamp_recovery_test.cc"],
+    deps = [
+        "//core/timestamp:timestamp_controller",
+        "@srp_platform//ara/core:instance_specifier",
+        "@srp_platform//bindings/common/shm:shm_lib",
+        "@com_google_googletest//:gtest_main",
+    ],
+)

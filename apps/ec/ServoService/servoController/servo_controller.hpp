@@ -40,6 +40,9 @@ class ServoController {
   ConfigReader servo_cfg_mng;
   ServoDriver servo_ctr_;
   const ara::log::Logger& logger_;
+  // S-A4-07: held over a whole "read config -> move servo -> store position" sequence; lock order: movement_mtx_
+  // before pulsing_mtx_; declared before the threads so that it outlives them
+  std::mutex movement_mtx_;
   std::jthread closing_thread;
   std::jthread pulsing_thread;
 

@@ -10,6 +10,10 @@
  */
 
 #include "core/timestamp/timestamp_driver.hpp"
+
+#include <string>
+#include <utility>
+
 #include "ara/log/log.h"
 
 namespace srp {
@@ -17,7 +21,6 @@ namespace core {
 namespace timestamp {
 
 namespace {
-  constexpr auto kTimestamp_instance = "TIMESTAMP";
   constexpr auto kMax_Wait = 5;
 }
 int64_t GetNow() {
@@ -32,25 +35,51 @@ bool TimestampController::Init() {
   do {
     std::this_thread::sleep_for(std::chrono::seconds(1));
     i += 1;
-    found = proxy_.FindService().HasValue();
+    std::lock_guard<std::mutex> lock(mtx_);
+    found = AttachLocked();
   } while (!found && i <= kMax_Wait);
   if (!found) {
     logger_.LogError() << "TimestampController::Init: timestamp service not found after "
-                       << static_cast<int>(i) << " s";
+                       << static_cast<int>(i) << " s, retrying on read";
   }
   return found;
 }
-TimestampController::TimestampController():
-    instance_(kTimestamp_instance),
+TimestampController::TimestampController(std::chrono::milliseconds retry_period, Clock clock,
+                                         const std::string& instance):
+    instance_(instance),
     proxy_(this->instance_),
     logger_(ara::log::LoggingMenager::GetInstance()->CreateLogger(
-        "tsct", "", ara::log::LogLevel::kWarn)) {
+        "tsct", "", ara::log::LogLevel::kWarn)),
+    retry_period_(retry_period),
+    clock_(std::move(clock)) {
 }
 int64_t TimestampController::GetDeltaTime(const int64_t now, const int64_t previous) {
   return now - previous;
 }
 
+bool TimestampController::TryAttach() {
+  return proxy_.FindService().HasValue();
+}
+
+bool TimestampController::AttachLocked() {
+  if (!attached_) {
+    last_attempt_ = clock_();
+    attached_ = TryAttach();
+  }
+  return attached_;
+}
+
 std::optional<int64_t> TimestampController::GetNewTimeStamp() {
+    std::lock_guard<std::mutex> lock(mtx_);
+    if (!attached_) {
+      // Init() may have given up before the timestamp service started: retry, at most once per period
+      if (last_attempt_.has_value() && clock_() - last_attempt_.value() < retry_period_) {
+        return std::nullopt;
+      }
+      if (!AttachLocked()) {
+        return std::nullopt;
+      }
+    }
     auto res = proxy_.GetNewSamples();
     if (!res.HasValue()) {
       return std::nullopt;
@@ -59,7 +88,7 @@ std::optional<int64_t> TimestampController::GetNewTimeStamp() {
 }
 
 TimestampMaster::TimestampMaster():
-    instance_(kTimestamp_instance),
+    instance_(TimestampController::kInstanceName),
     skeleton_(instance_),
     start(0),
     logger_(ara::log::LoggingMenager::GetInstance()->CreateLogger(

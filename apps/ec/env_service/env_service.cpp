@@ -324,6 +324,7 @@ void EnvService::TempRxCallback(const std::vector<srp::mw::temp::TempReadHdr>& d
 
         auto it = eventMap.find(sensorName);
         if (it != eventMap.end()) {
+            std::lock_guard lock(service_mtx_);
             it->second(value);
         } else {
             ara::log::LogWarn() << "No mapping for sensor name: " << sensorName
