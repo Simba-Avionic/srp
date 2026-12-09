@@ -1,3 +1,13 @@
+cc_library(
+    name = "log_filename",
+    srcs = ["log_filename.cpp"],
+    hdrs = ["log_filename.hpp"],
+    visibility = ["//apps/ec/logger_service:__subpackages__"],
+    deps = [
+        "//core/time:sys_time_change_lib",
+    ],
+)
+
 cc_binary(
     name = "logger_service",
     srcs = [
@@ -20,6 +30,7 @@ cc_binary(
         "//core/timestamp:timestamp_controller",
         "//core/csvdriver",
         "//apps/ec/logger_service:logger_data_type_lib",
+        ":log_filename",
         "//core/time:sys_time_change_lib",
         "@srp_platform//ara/diag:uds_lib",
         "//mw/gpio_server/controller:gpio_controller",
