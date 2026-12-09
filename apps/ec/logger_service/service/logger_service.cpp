@@ -71,8 +71,9 @@ void LoggerService::SaveLoop(const std::stop_token& token,
   }
 
   ara::log::LogInfo() << "LoggerService::SaveLoop: Started logging to " << filename;
-  save_state.store(kLogs_on);
 
+  // report LoggingState=1 only after the first data row: without a timestamp nothing is written
+  bool logging_reported = false;
   try {
     while (!token.stop_requested()) {
       const auto start = std::chrono::steady_clock::now();
@@ -84,6 +85,9 @@ void LoggerService::SaveLoop(const std::stop_token& token,
       }
       if (writer_.WriteLine(this->data.to_string(std::to_string(val.value()))) != 0) {
         ara::log::LogWarn() << "LoggerService::SaveLoop: Failed to write line";
+      } else if (!logging_reported) {
+        save_state.store(kLogs_on);
+        logging_reported = true;
       }
 
       const auto now = std::chrono::steady_clock::now();
