@@ -19,3 +19,12 @@ cc_test(
         "@com_google_benchmark//:benchmark_main",
     ],
 )
+
+cc_test(
+    name = "nmea_checksum_test",
+    srcs = ["nmea_checksum_test.cc"],
+    deps = [
+        "@com_google_googletest//:gtest_main",
+        "//core/gps:gps_data_parser",
+    ],
+)

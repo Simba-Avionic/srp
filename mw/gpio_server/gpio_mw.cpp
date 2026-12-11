@@ -78,6 +78,9 @@ std::vector<uint8_t> GPIOMWService::RxCallback(const std::string& ip, const std:
                 ara::log::LogWarn() << "Try to set IN pin value, ID: " << hdr.value().pin_id;
                 return {core::ErrorCode::kError};
             }
+            // S-A6-03: the GPIO write and the update of pin_expire are one critical section, shared with the
+            // auto-disable in CheckPinsExpired (otherwise a SET racing with an expiring entry could be undone)
+            std::lock_guard<std::mutex> lock(pin_expire_mutex);
             if (this->gpio_driver_->setValue(it->second.pinNum, hdr.value().value) != core::ErrorCode::kOk) {
                 ara::log::LogError() << "SET failed for pin ID: " << hdr.value().pin_id;
                 return {core::ErrorCode::kError};
@@ -88,12 +91,10 @@ std::vector<uint8_t> GPIOMWService::RxCallback(const std::string& ip, const std:
             if (hdr.value().value == 0) {
                 // the pin is off: forget the pending auto-disable (an old "infinite" entry would otherwise
                 // survive and make the next timed SET never expire)
-                std::lock_guard<std::mutex> lock(pin_expire_mutex);
                 pin_expire.erase(hdr.value().pin_id);
                 return {core::ErrorCode::kOk};
             }
             {
-                std::lock_guard<std::mutex> lock(pin_expire_mutex);
                 auto expire_it = pin_expire.find(hdr.value().pin_id);
                 if (expire_it == pin_expire.end()) {
                     ExpiredPinCB cfg;
@@ -116,9 +117,14 @@ std::vector<uint8_t> GPIOMWService::RxCallback(const std::string& ip, const std:
         }
         case srp::gpio::ACTION::GET: {
             auto val = this->gpio_driver_->getValue(it->second.pinNum);
+            if (!val.has_value()) {
+                // S-A6-02: a failed read must not be answered with a pin value (answer is an error code, like F-08)
+                ara::log::LogError() << "GET failed for pin ID: " << hdr.value().pin_id;
+                return {core::ErrorCode::kError};
+            }
             ara::log::LogDebug() << "GET pin ID: " << hdr.value().pin_id
-                                 << " returned value: " << val;
-            srp::mw::gpio::GpioHdr hdr2{srp::gpio::ACTION::RES, hdr.value().pin_id, val};
+                                 << " returned value: " << static_cast<uint16_t>(val.value());
+            srp::mw::gpio::GpioHdr hdr2{srp::gpio::ACTION::RES, hdr.value().pin_id, val.value()};
             return srp::data::Convert2Vector<srp::mw::gpio::GpioHdr>::Conv(hdr2);
         }
 
@@ -183,7 +189,10 @@ void GPIOMWService::PollSubscribedPinsLoop(const std::stop_token& token) {
         std::lock_guard<std::mutex> lock(subscription_mutex_);
         for (auto& pair : subscribed_pins_states) {
             // subscribed pins are checked for existence before being added to the set
-            pair.second = this->gpio_driver_->getValue(config[pair.first].pinNum);
+            const auto initial = this->gpio_driver_->getValue(config[pair.first].pinNum);
+            if (initial.has_value()) {
+                pair.second = initial.value();
+            }
         }
     }
     struct Notification {
@@ -198,12 +207,16 @@ void GPIOMWService::PollSubscribedPinsLoop(const std::stop_token& token) {
             // transmit the callbacks outside of it (a slow receiver must not block (un)subscribing)
             std::lock_guard<std::mutex> lock(subscription_mutex_);
             for (auto& pair : subscribed_pins_states) {
-                auto state = this->gpio_driver_->getValue(config[pair.first].pinNum);
+                const auto read = this->gpio_driver_->getValue(config[pair.first].pinNum);
+                if (!read.has_value()) {
+                    continue;  // S-A6-02: failed read is not a state change, keep the last known state
+                }
+                const uint8_t state = read.value();
                 if (state == pair.second) {
                     continue;
                 }
                 ara::log::LogDebug() << "subscribed pin ID: " << pair.first
-                                     << " changed state to: " << state;
+                                     << " changed state to: " << static_cast<uint16_t>(state);
                 pair.second = state;
                 auto it = callbacks.find(pair.first);
                 if (it != callbacks.end()) {
@@ -232,41 +245,26 @@ GPIOMWService::~GPIOMWService() {}
 std::chrono::milliseconds GPIOMWService::CheckPinsExpired() {
     auto allowed_sleep = std::chrono::milliseconds(1000);
     auto now = std::chrono::steady_clock::now();
-    std::vector<uint8_t> pins_to_disable;
-    {
-        std::lock_guard<std::mutex> lock(pin_expire_mutex);
-        for (auto it = pin_expire.begin(); it != pin_expire.end(); ) {
-            if (it->second.infinite_active) {
-                ++it;
-                continue;
-            }
-            if (now < it->second.disable_tp) {
-                auto can_sleep_for = std::chrono::duration_cast<
-                            std::chrono::milliseconds>(it->second.disable_tp - now);
-                allowed_sleep = std::min(allowed_sleep, can_sleep_for);
-                ++it;
-                continue;
-            }
-
-            const uint8_t pin_id = it->first;
-            if (config.find(pin_id) == config.end()) {
-                ++it;
-                continue;
-            }
-            pins_to_disable.push_back(pin_id);
-            it = pin_expire.erase(it);
+    // S-A6-03: the whole pass (decision + GPIO write + erase) runs under pin_expire_mutex, the same lock under
+    // which SET writes the pin and updates the map, so a SET can not be overwritten by a stale auto-disable.
+    std::lock_guard<std::mutex> lock(pin_expire_mutex);
+    for (auto it = pin_expire.begin(); it != pin_expire.end(); ) {
+        if (it->second.infinite_active) {
+            ++it;
+            continue;
         }
-    }
-
-    for (const uint8_t pin_id : pins_to_disable) {
-        {
-            std::lock_guard<std::mutex> lock(pin_expire_mutex);
-            if (pin_expire.find(pin_id) != pin_expire.end()) {
-                continue;
-            }
+        if (now < it->second.disable_tp) {
+            auto can_sleep_for = std::chrono::duration_cast<
+                        std::chrono::milliseconds>(it->second.disable_tp - now);
+            allowed_sleep = std::min(allowed_sleep, can_sleep_for);
+            ++it;
+            continue;
         }
+
+        const uint8_t pin_id = it->first;
         auto pin_config = config.find(pin_id);
         if (pin_config == config.end()) {
+            ++it;
             continue;
         }
         const auto disable_res = gpio_driver_->setValue(pin_config->second.pinNum, 0);
@@ -275,14 +273,7 @@ std::chrono::milliseconds GPIOMWService::CheckPinsExpired() {
         } else {
             ara::log::LogInfo() << "Auto-disabled pin ID: " << pin_id;
         }
-        bool reactivated = false;
-        {
-            std::lock_guard<std::mutex> lock(pin_expire_mutex);
-            reactivated = pin_expire.find(pin_id) != pin_expire.end();
-        }
-        if (reactivated) {
-            gpio_driver_->setValue(pin_config->second.pinNum, 1);
-        }
+        it = pin_expire.erase(it);
     }
     return allowed_sleep;
 }

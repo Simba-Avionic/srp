@@ -35,3 +35,12 @@ cc_binary(
         "//mw/i2c_service/controller/24lc32at/eeprom_config:eeprom_config",
     ],
 )
+
+exports_files(
+    [
+        "env_service.cpp",
+        "env_service.hpp",
+        "service.hpp",
+    ],
+    visibility = ["//apps/ec/env_service/ut:__pkg__"],
+)
