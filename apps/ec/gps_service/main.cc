@@ -10,8 +10,7 @@
  */
 #include "apps/ec/gps_service/gps_app.hpp"
 #include "ara/exec/adaptive_lifecycle.h"
-int main(int argc, char const *argv[])
-{
+int main(int argc, char const *argv[]) {
   // setsid();
   return ara::exec::RunAdaptiveLifecycle<srp::apps::GPSApp>(argc,
                                                             argv);
