@@ -9,6 +9,7 @@
  * 
  */
 #include <chrono>  // NOLINT
+#include <cstdint>
 #include <string>
 #include <thread>  // NOLINT
 #include <utility>
@@ -22,8 +23,16 @@ namespace i2c {
 namespace {
     constexpr uint8_t PCA9685_ADDRESS = 0x70;
     constexpr uint8_t MODE1_REG = 0x00;
+    constexpr uint8_t MODE2_REG = 0x01;
     constexpr uint8_t PRESCALE_REG = 0xFE;
     constexpr uint8_t PRESCALE_50_HZ_VALUE = 0x79;
+    constexpr uint8_t MODE1_ALLCALL = 0x01;
+    constexpr uint8_t MODE1_SLEEP = 0x10;
+    constexpr uint8_t MODE1_AI = 0x20;
+    constexpr uint8_t MODE1_EXTCLK = 0x40;
+    constexpr uint8_t MODE1_RESTART = 0x80;
+    constexpr uint8_t MODE2_OUTDRV = 0x04;
+    constexpr uint8_t MODE2_INVRT = 0x10;
     constexpr uint8_t LED_ON_L_LOOKUP[16] = {
         0x6, 0xa, 0xe, 0x12, 0x16, 0x1a, 0x1e, 0x22, 0x26, 0x2a, 0x2e, 0x32, 0x36, 0x3a, 0x3e, 0x42
     };
@@ -55,11 +64,11 @@ core::ErrorCode PCA9685::Init(std::unique_ptr<II2CController> i2c) {
   return core::ErrorCode::kOk;
 }
 core::ErrorCode PCA9685::InitializePCA() {
-    if (this->i2c_->Write(PCA9685_ADDRESS, {MODE1_REG, 0x11}) != core::ErrorCode::kOk) {
+    if (this->i2c_->Write(PCA9685_ADDRESS, {MODE1_REG, MODE1_SLEEP | MODE1_ALLCALL}) != core::ErrorCode::kOk) {
         pac_logger_.LogWarn() << "PCA9685.InitializePCA: failed to write MODE1 wake command";
         return core::ErrorCode::kInitializeError;
     }
-    if (this->i2c_->Write(PCA9685_ADDRESS, {MODE1_REG, 0x51}) != core::ErrorCode::kOk) {
+    if (this->i2c_->Write(PCA9685_ADDRESS, {MODE1_REG, MODE1_SLEEP | MODE1_EXTCLK | MODE1_ALLCALL}) != core::ErrorCode::kOk) {
         pac_logger_.LogWarn() << "PCA9685.InitializePCA: failed to enable external clock";
         return core::ErrorCode::kInitializeError;
     }
@@ -67,7 +76,7 @@ core::ErrorCode PCA9685::InitializePCA() {
         pac_logger_.LogWarn() << "PCA9685.InitializePCA: failed to set prescaler";
         return core::ErrorCode::kInitializeError;
     }
-    if (this->i2c_->Write(PCA9685_ADDRESS, {MODE1_REG, 0x81}) != core::ErrorCode::kOk) {
+    if (this->i2c_->Write(PCA9685_ADDRESS, {MODE1_REG, MODE1_RESTART | MODE1_ALLCALL}) != core::ErrorCode::kOk) {
         pac_logger_.LogWarn() << "PCA9685.InitializePCA: failed to set MODE1 restart";
         return core::ErrorCode::kInitializeError;
     }
