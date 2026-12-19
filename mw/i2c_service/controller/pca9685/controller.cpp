@@ -9,6 +9,7 @@
  * 
  */
 #include <chrono>  // NOLINT
+#include <cstdint>
 #include <string>
 #include <thread>  // NOLINT
 #include <utility>
@@ -20,10 +21,17 @@ namespace srp {
 namespace i2c {
 
 namespace {
-    constexpr uint8_t PCA9685_ADDRESS = 0x70;
     constexpr uint8_t MODE1_REG = 0x00;
+    constexpr uint8_t MODE2_REG = 0x01;
     constexpr uint8_t PRESCALE_REG = 0xFE;
     constexpr uint8_t PRESCALE_50_HZ_VALUE = 0x79;
+    constexpr uint8_t MODE1_ALLCALL = 0x01;
+    constexpr uint8_t MODE1_SLEEP = 0x10;
+    constexpr uint8_t MODE1_AI = 0x20;
+    constexpr uint8_t MODE1_EXTCLK = 0x40;
+    constexpr uint8_t MODE1_RESTART = 0x80;
+    constexpr uint8_t MODE2_OUTDRV = 0x04;
+    constexpr uint8_t MODE2_INVRT = 0x10;
     constexpr uint8_t LED_ON_L_LOOKUP[16] = {
         0x6, 0xa, 0xe, 0x12, 0x16, 0x1a, 0x1e, 0x22, 0x26, 0x2a, 0x2e, 0x32, 0x36, 0x3a, 0x3e, 0x42
     };
@@ -40,30 +48,38 @@ namespace {
 PCA9685::PCA9685(): pac_logger_{
     ara::log::LoggingMenager::GetInstance()->CreateLogger("pca9", "", ara::log::LogLevel::kInfo)} {
 }
-core::ErrorCode PCA9685::Init(std::unique_ptr<II2CController> i2c) {
+core::ErrorCode PCA9685::Init(std::unique_ptr<II2CController> i2c, const PCA9685Config &cfg) {
+  config_ = cfg;
   pac_logger_.LogInfo() << "PCA9685.Init: starting initialization";
   if (this->setI2C(std::move(i2c)) != core::ErrorCode::kOk) {
     pac_logger_.LogWarn() << "PCA9685.Init: failed pointer assignment";
     return core::ErrorCode::kInitializeError;
   }
   this->i2c_->Init(std::make_unique<com::soc::StreamIpcSocket>());
-  if (this->InitializePCA() != core::ErrorCode::kOk) {
+  if (this->InitializePCA(config_) != core::ErrorCode::kOk) {
     pac_logger_.LogWarn() << "PCA9685.Init: failed to initialize PCA9685 chip";
     return core::ErrorCode::kInitializeError;
   }
   pac_logger_.LogInfo() << "PCA9685.Init: initialization completed";
   return core::ErrorCode::kOk;
 }
-core::ErrorCode PCA9685::InitializePCA() {
-    if (this->i2c_->Write(PCA9685_ADDRESS, {MODE1_REG, 0x11}) != core::ErrorCode::kOk) {
+core::ErrorCode PCA9685::InitializePCA(const PCA9685Config &cfg) {
+    if (this->i2c_->Write(cfg.address, {MODE1_REG, MODE1_SLEEP | MODE1_ALLCALL}) != core::ErrorCode::kOk) {
         pac_logger_.LogWarn() << "PCA9685.InitializePCA: failed to write MODE1 wake command";
         return core::ErrorCode::kInitializeError;
     }
-    if (this->i2c_->Write(PCA9685_ADDRESS, {PRESCALE_REG, PRESCALE_50_HZ_VALUE}) != core::ErrorCode::kOk) {
+    if (cfg.clock_source == ClockSource::kExternal) {
+        if (this->i2c_->Write(cfg.address, {MODE1_REG, MODE1_SLEEP | MODE1_EXTCLK | MODE1_ALLCALL}) !=
+            core::ErrorCode::kOk) {
+            pac_logger_.LogWarn() << "PCA9685.InitializePCA: failed to enable external clock";
+            return core::ErrorCode::kInitializeError;
+        }
+    }
+    if (this->i2c_->Write(cfg.address, {PRESCALE_REG, PRESCALE_50_HZ_VALUE}) != core::ErrorCode::kOk) {
         pac_logger_.LogWarn() << "PCA9685.InitializePCA: failed to set prescaler";
         return core::ErrorCode::kInitializeError;
     }
-    if (this->i2c_->Write(PCA9685_ADDRESS, {MODE1_REG, 0x81}) != core::ErrorCode::kOk) {
+    if (this->i2c_->Write(cfg.address, {MODE1_REG, MODE1_RESTART | MODE1_ALLCALL}) != core::ErrorCode::kOk) {
         pac_logger_.LogWarn() << "PCA9685.InitializePCA: failed to set MODE1 restart";
         return core::ErrorCode::kInitializeError;
     }
@@ -97,7 +113,7 @@ core::ErrorCode PCA9685::SetChannelPosition(uint8_t channel, uint16_t pos) {
   }
   pac_logger_.LogDebug() << "PCA9685.SetChannelPosition: channel " <<
                              channel << " pos " << pos;
-  return this->i2c_->Write(PCA9685_ADDRESS, GenerateData(channel, pos));
+  return this->i2c_->Write(config_.address, GenerateData(channel, pos));
 }
 
 
@@ -113,7 +129,7 @@ std::optional<uint16_t> PCA9685::ReadChannelPosition(const uint8_t &channel) {
         pac_logger_.LogWarn() << "PCA9685.ReadChannelPosition: channel out of range: " << channel;
         return std::nullopt;
     }
-    auto val_opt = i2c_->Read(PCA9685_ADDRESS, LED_ON_L_LOOKUP[channel], 4);
+    auto val_opt = i2c_->Read(config_.address, LED_ON_L_LOOKUP[channel], 4);
     if (!val_opt.has_value() || val_opt->size() < 4) {
         pac_logger_.LogWarn() << "PCA9685.ReadChannelPosition: failed to read channel " <<
                                   channel;
