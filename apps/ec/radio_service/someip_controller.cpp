@@ -36,36 +36,32 @@ SomeIPController::SomeIPController():
     primer_service_proxy{ara::core::InstanceSpecifier{kPrimer_service_path_name}},
     primer_service_handler{nullptr},
     servo_service_proxy{ara::core::InstanceSpecifier{kServo_service_path_name}},
-    servo_service_handler{nullptr},
     env_service_proxy{ara::core::InstanceSpecifier{kEnv_service_path_name}},
     env_service_handler{nullptr},
     env_fc_service_proxy{ara::core::InstanceSpecifier{kEnv_fc_service_path_name}},
     env_fc_service_handler{nullptr},
     gps_service_proxy{ara::core::InstanceSpecifier{kGPS_service_path_name}},
     gps_service_handler{nullptr},
-    main_service_handler{nullptr},
     main_service_proxy{ara::core::InstanceSpecifier{kMain_service_path_name}},
-    engine_service_handler{nullptr},
     engine_service_proxy{ara::core::InstanceSpecifier{kEngine_service_path_name}},
     recovery_service_handler{nullptr},
     recovery_service_proxy{ara::core::InstanceSpecifier{kRecovery_service_path_name}},
-    fuel_service_handler{nullptr},
     fuel_service_proxy{ara::core::InstanceSpecifier{kFuel_service_path_name}} {
     SomeIpInit();
 }
 std::shared_ptr<MainServiceHandler> SomeIPController::GetMainServiceHandler() {
-    return main_service_handler;
+    return main_service_handler.Get();
 }
 std::shared_ptr<EngineServiceHandler> SomeIPController::GetEngineServiceHandler() {
-    return engine_service_handler;
+    return engine_service_handler.Get();
 }
 
 std::shared_ptr<ServoServiceHandler> SomeIPController::GetServoServiceHandler() {
-    return servo_service_handler;
+    return servo_service_handler.Get();
 }
 
 std::shared_ptr<FuelServiceHandler> SomeIPController::GetFuelServiceHandler() {
-    return fuel_service_handler;
+    return fuel_service_handler.Get();
 }
 
 void SomeIPController::SomeIpInit() {
@@ -180,12 +176,20 @@ void SomeIPController::SomeIpInit() {
     });
     this->servo_service_proxy.StartFindService([this](auto handler) {
       someip_logger.LogDebug() << "Servo service handler discovered";
-      this->servo_service_handler = handler;
-      servo_service_handler->newOxidizerMainValveEvent.Subscribe(1, [this](const uint8_t status) {
+      servo_service_handler.Set(handler);
+      handler->newOxidizerMainValveEvent.Subscribe(1, [this](const uint8_t status) {
         someip_logger.LogDebug() << "Subscribed to newOxidizerMainValveEvent, status="
                                  << status;
-        servo_service_handler->newOxidizerMainValveEvent.SetReceiveHandler([this] () {
-          auto res = servo_service_handler->newOxidizerMainValveEvent.GetNewSamples();
+        auto svc = servo_service_handler.Get();
+        if (!svc) {
+          return;
+        }
+        svc->newOxidizerMainValveEvent.SetReceiveHandler([this] () {
+          auto h = servo_service_handler.Get();
+          if (!h) {
+            return;
+          }
+          auto res = h->newOxidizerMainValveEvent.GetNewSamples();
           if (!res.HasValue()) {
             return;
           }
@@ -193,11 +197,19 @@ void SomeIPController::SomeIpInit() {
           event_data->SetActuatorState(SIMBA_ACTUATOR_FLAGS_MAIN_VALVE, res.Value());
         });
       });
-      servo_service_handler->newOxidizerVentValveEvent.Subscribe(1, [this](const uint8_t status) {
+      handler->newOxidizerVentValveEvent.Subscribe(1, [this](const uint8_t status) {
         someip_logger.LogDebug() << "Subscribed to newOxidizerVentValveEvent, status="
                                  << status;
-        servo_service_handler->newOxidizerVentValveEvent.SetReceiveHandler([this] () {
-          auto res = servo_service_handler->newOxidizerVentValveEvent.GetNewSamples();
+        auto svc = servo_service_handler.Get();
+        if (!svc) {
+          return;
+        }
+        svc->newOxidizerVentValveEvent.SetReceiveHandler([this] () {
+          auto h = servo_service_handler.Get();
+          if (!h) {
+            return;
+          }
+          auto res = h->newOxidizerVentValveEvent.GetNewSamples();
           if (!res.HasValue()) {
             return;
           }
@@ -205,11 +217,19 @@ void SomeIPController::SomeIpInit() {
           event_data->SetActuatorState(SIMBA_ACTUATOR_FLAGS_VENT_VALVE, res.Value());
         });
       });
-      servo_service_handler->newOxidizerDumpValveEvent.Subscribe(1, [this](const uint8_t status) {
+      handler->newOxidizerDumpValveEvent.Subscribe(1, [this](const uint8_t status) {
         someip_logger.LogDebug() << "Subscribed to newOxidizerDumpValveEvent, status="
                                  << status;
-        servo_service_handler->newOxidizerDumpValveEvent.SetReceiveHandler([this] () {
-          auto res = servo_service_handler->newOxidizerDumpValveEvent.GetNewSamples();
+        auto svc = servo_service_handler.Get();
+        if (!svc) {
+          return;
+        }
+        svc->newOxidizerDumpValveEvent.SetReceiveHandler([this] () {
+          auto h = servo_service_handler.Get();
+          if (!h) {
+            return;
+          }
+          auto res = h->newOxidizerDumpValveEvent.GetNewSamples();
           if (!res.HasValue()) {
             return;
           }
@@ -312,12 +332,20 @@ void SomeIPController::SomeIpInit() {
     // TODO(matikrajek42@gmail.com)  ROCKET_CAMERAS
     this->main_service_proxy.StartFindService([this](auto handler) {
       someip_logger.LogDebug() << "Main service handler discovered";
-      this->main_service_handler = handler;
-      main_service_handler->CurrentModeStatusEvent.Subscribe(1, [this](const uint8_t status) {
+      main_service_handler.Set(handler);
+      handler->CurrentModeStatusEvent.Subscribe(1, [this](const uint8_t status) {
         someip_logger.LogDebug() << "Subscribed to Main CurrentModeStatusEvent, status="
                                  << status;
-        main_service_handler->CurrentModeStatusEvent.SetReceiveHandler([this] () {
-          auto res = main_service_handler->CurrentModeStatusEvent.GetNewSamples();
+        auto svc = main_service_handler.Get();
+        if (!svc) {
+          return;
+        }
+        svc->CurrentModeStatusEvent.SetReceiveHandler([this] () {
+          auto h = main_service_handler.Get();
+          if (!h) {
+            return;
+          }
+          auto res = h->CurrentModeStatusEvent.GetNewSamples();
           if (!res.HasValue()) {
             return;
           }
@@ -330,11 +358,19 @@ void SomeIPController::SomeIpInit() {
     });
     this->engine_service_proxy.StartFindService(([this](auto handler) {
       someip_logger.LogDebug() << "Engine service handler discovered";
-      this->engine_service_handler = handler;
-      engine_service_handler->CurrentMode.Subscribe(1, [this](const uint8_t status) {
+      engine_service_handler.Set(handler);
+      handler->CurrentMode.Subscribe(1, [this](const uint8_t status) {
         someip_logger.LogDebug() << "Subscribed to Engine CurrentMode, status=" << status;
-        engine_service_handler->CurrentMode.SetReceiveHandler([this] () {
-          auto res = engine_service_handler->CurrentMode.GetNewSamples();
+        auto svc = engine_service_handler.Get();
+        if (!svc) {
+          return;
+        }
+        svc->CurrentMode.SetReceiveHandler([this] () {
+          auto h = engine_service_handler.Get();
+          if (!h) {
+            return;
+          }
+          auto res = h->CurrentMode.GetNewSamples();
           if (!res.HasValue()) {
             return;
           }
@@ -362,11 +398,19 @@ void SomeIPController::SomeIpInit() {
     });
     this->fuel_service_proxy.StartFindService([this](auto handler) {
       someip_logger.LogDebug() << "Fuel service handler discovered";
-      this->fuel_service_handler = handler;
+      fuel_service_handler.Set(handler);
 
-      this->fuel_service_handler->refuelingStateEvent.Subscribe(1, [this](const uint8_t status) {
-          this->fuel_service_handler->refuelingStateEvent.SetReceiveHandler([this] () {
-              auto res = fuel_service_handler->refuelingStateEvent.GetNewSamples();
+      handler->refuelingStateEvent.Subscribe(1, [this](const uint8_t status) {
+          auto svc = fuel_service_handler.Get();
+          if (!svc) {
+            return;
+          }
+          svc->refuelingStateEvent.SetReceiveHandler([this] () {
+              auto h = fuel_service_handler.Get();
+              if (!h) {
+                return;
+              }
+              auto res = h->refuelingStateEvent.GetNewSamples();
               if (res.HasValue()) {
                   someip_logger.LogDebug() << "Refuel state sample: " << res.Value();
                   uint8_t tank_id = res.Value() >> 4;
@@ -381,9 +425,17 @@ void SomeIPController::SomeIpInit() {
           });
       });
 
-      this->fuel_service_handler->gsValveCmdEvent.Subscribe(1, [this](const uint8_t status) {
-          this->fuel_service_handler->gsValveCmdEvent.SetReceiveHandler([this] () {
-              auto res = fuel_service_handler->gsValveCmdEvent.GetNewSamples();
+      handler->gsValveCmdEvent.Subscribe(1, [this](const uint8_t status) {
+          auto svc = fuel_service_handler.Get();
+          if (!svc) {
+            return;
+          }
+          svc->gsValveCmdEvent.SetReceiveHandler([this] () {
+              auto h = fuel_service_handler.Get();
+              if (!h) {
+                return;
+              }
+              auto res = h->gsValveCmdEvent.GetNewSamples();
               if (res.HasValue() && on_valve_cmd_cb_) {
                   uint8_t valve_id = res.Value() >> 4;
                   uint8_t pos = res.Value() & 0x0F;

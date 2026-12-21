@@ -29,13 +29,24 @@ bool NtpController::Init(const NtpConfig& config) {
     ntp_config_ = config;
     last_sync_ = GetTimestamp();
 
-    timestamp_.Init();
-    discovery_manager_.Init(config.ip, config.ntp_class, is_holdover_);
+    // S-A6-13: a config error (invalid IP, checked first) or a failed offer of the local time is reported to the caller
+    if (!discovery_manager_.Init(config.ip, config.ntp_class, is_holdover_)) {
+        ara::log::LogError() << "Failed to initialize discovery manager!";
+        return false;
+    }
+    if (!timestamp_.Init()) {
+        ara::log::LogError() << "Failed to initialize timestamp master (OfferService)!";
+        return false;
+    }
 
+    // S-A6-13: a socket error (e.g. static address not assigned yet at boot) is not fatal: the local time is already
+    // offered by timestamp_, so the node keeps working as a local time master without the NTP RX/sync threads
+    bool sockets_ok = true;
     const srp::com::soc::SocketConfig udp_sock_config = srp::com::soc::SocketConfig(
                                         config.ip, kRX_Tx_udp_port, kRX_Tx_udp_port);
     if (udp_sock_.Init(udp_sock_config) != srp::core::ErrorCode::kOk) {
         ara::log::LogError() << "Failed to initialize udp socket!";
+        sockets_ok = false;
     } else {
         ara::log::LogInfo() << "Udp socket initialized!";
     }
@@ -44,8 +55,14 @@ bool NtpController::Init(const NtpConfig& config) {
                                         config.ip, kRX_Tx_multicast_port, kRX_Tx_multicast_port);
     if (multicast_sock_.Init(multicast_sock_config) != srp::core::ErrorCode::kOk) {
         ara::log::LogError() << "Failed to initialize multicast socket!";
+        sockets_ok = false;
     } else {
         ara::log::LogInfo() << "Multicast socket initialized!";
+    }
+    if (!sockets_ok) {
+        ara::log::LogError() << "NtpController: NTP sockets unavailable on " << config.ip
+                             << ", running as local time master without NTP sync";
+        return true;
     }
 
     this->udp_sock_.SetRXCallback([this](const std::string& ip, const uint16_t& port,

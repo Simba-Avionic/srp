@@ -36,3 +36,12 @@ cc_binary(
         "//core/clock:clock"
     ],
 )
+
+exports_files(
+    [
+        "env_service.cpp",
+        "env_service.hpp",
+        "service.hpp",
+    ],
+    visibility = ["//apps/ec/env_service/ut:__pkg__"],
+)

@@ -12,6 +12,7 @@
 #define CORE_GPIO_MOCK_MOCK_GPIO_DRIVER_H_
 
 #include <cstdint>
+#include <optional>
 
 #include "gmock/gmock.h"
 #include "gtest/gtest.h"
@@ -22,7 +23,7 @@ class MockGPIO : public srp::core::gpio::IGpioDriver {
  public:
   MOCK_METHOD((srp::core::ErrorCode), initializePin,
                       (const uint16_t&, const srp::core::gpio::direction_t&, bool), (override));
-  MOCK_METHOD((uint8_t), getValue, (const uint16_t&, bool), (override));
+  MOCK_METHOD((std::optional<uint8_t>), getValue, (const uint16_t&, bool), (override));
   MOCK_METHOD((srp::core::gpio::direction_t), getDirection, (const uint16_t&, bool), (override));
   MOCK_METHOD((srp::core::ErrorCode), setValue, (const uint16_t&, const uint8_t&, bool), (override));
   MOCK_METHOD((srp::core::ErrorCode), setDirection,

@@ -38,6 +38,12 @@ cc_library(
 )
 
 cc_library(
+    name = "handler_guard",
+    hdrs = ["handler_guard.h"],
+    visibility = ["//visibility:public"],
+)
+
+cc_library(
     name = "someip_controller",
     srcs = [
         "someip_controller.cpp",
@@ -47,6 +53,7 @@ cc_library(
     ],
     visibility = ["//visibility:public"],
     deps = [
+        ":handler_guard",
         "@srp_platform//ara/log",
         "//core/clock:clock",
         ":event_data",

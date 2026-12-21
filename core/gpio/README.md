@@ -9,7 +9,7 @@ Eksportuje pin, ustawia kierunek IN/OUT, czyta i zapisuje wartość. Wariant `si
 ## Opis funkcjonalności
 
 - `initializePin` — `export` + ustawienie kierunku.
-- `setValue` / `getValue` — `0`/`1` na `gpioN/value`.
+- `setValue` / `getValue` — `0`/`1` na `gpioN/value`; `getValue` zwraca `std::optional<uint8_t>` (`nullopt` = odczyt się nie udał).
 - `setDirection` / `getDirection`.
 - `unregisterPin` — `unexport`.
 - Ścieżki: `/sys/class/gpio/export`, `unexport`, `gpioN/value`, `gpioN/direction`.
@@ -45,7 +45,7 @@ class IGpioDriver {
   virtual ErrorCode initializePin(uint16_t pin, direction_t dir, bool use_lock = true) = 0;
   virtual ErrorCode setValue(uint16_t pin, uint8_t value, bool use_lock = true) = 0;
   virtual ErrorCode setDirection(uint16_t pin, direction_t dir, bool use_lock = true) = 0;
-  virtual uint8_t getValue(uint16_t pin, bool use_lock = true) = 0;
+  virtual std::optional<uint8_t> getValue(uint16_t pin, bool use_lock = true) = 0;
   virtual direction_t getDirection(uint16_t pin, bool use_lock = true) = 0;
   static std::string getEndpointPath(uint16_t pin, const std::string& endpoint);
   virtual ErrorCode unregisterPin(uint16_t pin, bool use_lock = true) = 0;

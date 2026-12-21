@@ -31,6 +31,7 @@ void ServoController::closingThreadLoop(const std::stop_token& token) {
       auto can_sleep_for = std::chrono::milliseconds(1000);
       const auto ids = servo_cfg_mng.GetServosID();
       for (const auto& id : ids) {
+        std::lock_guard<std::mutex> movement_lock(movement_mtx_);
         const auto cfg = servo_cfg_mng.GetServoConfig(id);
         if (!cfg.has_value()) {
           continue;
@@ -66,6 +67,7 @@ void ServoController::pulsingThreadLoop(const std::stop_token& token) {
     auto can_sleep_for = std::chrono::milliseconds(1000);
     const auto ids = servo_cfg_mng.GetServosID();
     for (const auto& id : ids) {
+      std::lock_guard<std::mutex> movement_lock(movement_mtx_);
       auto cfg = servo_cfg_mng.GetServoConfig(id);
       if (!cfg.has_value()) {
         continue;
@@ -125,6 +127,7 @@ void ServoController::Init(const std::string& app_path) {
 
 bool ServoController::AutoSetServoPosition(const uint8_t actuator_id,
                                                       const uint8_t state, bool force) {
+  std::lock_guard<std::mutex> movement_lock(movement_mtx_);
   const auto cfg = servo_cfg_mng.GetServoConfig(actuator_id);
   if (!cfg.has_value()) {
     logger_.LogWarn() << "ServoController.AutoSetServoPosition: unknown actuator_id "

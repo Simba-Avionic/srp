@@ -12,6 +12,7 @@
 #define CORE_GPIO_GPIO_DRIVER_HPP_
 
 #include <stdint.h>
+#include <optional>
 #include <unordered_map>
 #include <string>
 #include <memory>
@@ -65,7 +66,7 @@ class GpioDriver: public IGpioDriver{
    * @param pinNumber 
    * @return uint8_t 
    */
-  uint8_t getValue(const uint16_t& pinNumber, bool use_lock = true) override;
+  std::optional<uint8_t> getValue(const uint16_t& pinNumber, bool use_lock = true) override;
   /**
    * @brief Get the pin Direction
    * 

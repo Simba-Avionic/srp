@@ -7,10 +7,22 @@ on:
     branches:
       - master
   merge_group:
+  # Reczne uruchomienie: Actions -> "Lint, build and test SRP" -> Run workflow (dowolny branch)
+  workflow_dispatch:
+    inputs:
+      qemu:
+        description: "Uruchom tez testy funkcjonalne QEMU"
+        type: boolean
+        default: false
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
+
+env:
+  # Prebuilt test container (Simba-Avionic/simba_avionics_dockers, qemu_test/); tools/qemu_test/qemu_test.sh image
+  # pulls it and falls back to building tools/qemu_test/docker/Dockerfile when the pull fails.
+  QEMU_TEST_IMAGE: ghcr.io/simba-avionic/simba_avionics_dockers/qemu-test:latest
 
 jobs:
   cpplint:
@@ -70,7 +82,9 @@ jobs:
     name: QEMU functional (PR)
 
     needs: [cpplint, build-and-test]
-    if: github.event_name == 'pull_request' && !github.event.pull_request.draft
+    if: >-
+      (github.event_name == 'pull_request' && !github.event.pull_request.draft) ||
+      (github.event_name == 'workflow_dispatch' && inputs.qemu)
     runs-on: ubuntu-latest
     timeout-minutes: 70
     steps:
@@ -90,7 +104,7 @@ jobs:
         timeout-minutes: 20
         run: tools/qemu_test/qemu_test.sh build
 
-      - name: Build test container image
+      - name: Get test container image
         timeout-minutes: 10
         run: tools/qemu_test/qemu_test.sh image
 

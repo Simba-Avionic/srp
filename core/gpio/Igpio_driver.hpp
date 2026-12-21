@@ -12,6 +12,7 @@
 #define CORE_GPIO_IGPIO_DRIVER_HPP_
 
 #include <stdint.h>
+#include <optional>
 #include <string>
 
 #include "core/common/error_code.h"
@@ -56,9 +57,9 @@ class IGpioDriver{
      * @brief read Pin Value
      * 
      * @param pinNumber 
-     * @return uint8_t 
+     * @return pin value (0/1), std::nullopt when the value can not be read
      */
-    virtual uint8_t getValue(const uint16_t &pinNumber, bool use_lock = true) = 0;
+    virtual std::optional<uint8_t> getValue(const uint16_t &pinNumber, bool use_lock = true) = 0;
     /**
      * @brief read Pin direction value
      * 
