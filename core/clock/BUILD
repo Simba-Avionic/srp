@@ -1,6 +1,5 @@
 cc_library(
     name = "clock",
-    srcs = ["timer_driver.cpp"],
     hdrs = ["timer_driver.hpp"],
     visibility = ["//visibility:public"],
     deps = [

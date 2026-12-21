@@ -74,11 +74,11 @@ void GSHeartbeatGuard::GSHeartbeatGuardLoop(const std::stop_token& t) {
     if (!first_hb_received) {
       continue;
     }
-    auto diff = core::clock::TimerDriver::ElapsedMsSince(last_hb_time);
+    const auto diff = core::clock::TimerDriver::ElapsedSince(last_hb_time);
 
-    if (diff >= kDuration_from_last_hb_to_abort_ms) {
+    if (diff >= core::clock::Milliseconds(kDuration_from_last_hb_to_abort_ms)) {
         broadcast_state(RocketState_t::ABORT, "Timeout ABORT");
-    } else if (diff >= kDuration_from_last_hb_to_conn_lost_ms) {
+    } else if (diff >= core::clock::Milliseconds(kDuration_from_last_hb_to_conn_lost_ms)) {
         broadcast_state(RocketState_t::CONNECTION_LOST, "Timeout CONN_LOST");
     }
   }

@@ -95,7 +95,8 @@ std::optional<GPSDataVariant> GPSApp::ParseGPSData(const std::vector<uint8_t>& d
 }
 
 int64_t GPSApp::GetTimeDelata(const timepoint last_frame_time) const {
-  return core::clock::TimerDriver::ElapsedMsSince(last_frame_time);
+  return std::chrono::duration_cast<core::clock::Milliseconds>(
+      core::clock::TimerDriver::ElapsedSince(last_frame_time)).count();
 }
 
 int GPSApp::Run(const std::stop_token& token) {

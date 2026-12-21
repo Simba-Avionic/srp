@@ -1,8 +1,8 @@
 /**
  * @file timer_driver.hpp
  * @brief Static monotonic clock wrapper backed by std::chrono::steady_clock.
- * @version 0.1
- * @date 2026-12-07
+ * @version 0.2
+ * @date 2026-12-21
  *
  * @copyright Copyright (c) 2026
  *
@@ -11,9 +11,11 @@
 #ifndef CORE_CLOCK_TIMER_DRIVER_HPP_
 #define CORE_CLOCK_TIMER_DRIVER_HPP_
 
-#include <chrono>      // NOLINT
+#include <chrono>       // NOLINT
 #include <cstdint>
-#include <stop_token>  // NOLINT
+#include <ratio>        // NOLINT
+#include <stop_token>   // NOLINT
+#include <type_traits>
 
 #include "core/common/condition.h"
 
@@ -28,36 +30,68 @@ using Milliseconds = std::chrono::milliseconds;
 using Microseconds = std::chrono::microseconds;
 using Seconds = std::chrono::seconds;
 
-class TimerDriver {
+template <typename ClockT = Clock>
+class BasicTimerDriver {
  public:
-  TimerDriver() = delete;
+  using ClockType = ClockT;
+  using TimePointType = typename ClockT::time_point;
+  using DurationType = typename ClockT::duration;
 
-  static TimePoint Now();
+  BasicTimerDriver() = delete;
 
-  static Duration ElapsedSince(TimePoint start);
+  [[nodiscard]] static TimePointType Now() noexcept {
+    return ClockT::now();
+  }
 
-  static int64_t ElapsedMsSince(TimePoint start);
-
-  template <typename Rep, typename Period>
-  static bool HasElapsed(const TimePoint start,
-                         const std::chrono::duration<Rep, Period> timeout) {
-    return (Now() - start) >= timeout;
+  [[nodiscard]] static DurationType ElapsedSince(const TimePointType start) noexcept {
+    const auto now = Now();
+    return now <= start ? DurationType::zero() : now - start;
   }
 
   template <typename Rep, typename Period>
-  static TimePoint DeadlineFromNow(
-      const std::chrono::duration<Rep, Period> timeout) {
-    return Now() + timeout;
+  [[nodiscard]] static bool HasElapsed(
+      const TimePointType start,
+      const std::chrono::duration<Rep, Period> timeout) noexcept {
+    return ElapsedSince(start) >= timeout;
   }
 
-  static bool IsExpired(TimePoint deadline);
+  template <class Rep, class Period>
+    requires std::is_integral_v<Rep>
+  [[nodiscard]] static TimePointType DeadlineFromNow(
+      const std::chrono::duration<Rep, Period> timeout) noexcept {
+    using Timeout = std::chrono::duration<Rep, Period>;
+    const auto now = Now();
+    if (timeout <= Timeout::zero()) {
+      return now;
+    }
+    const auto max_left = TimePointType::max() - now;
+    if constexpr (std::ratio_greater_equal_v<Period, typename DurationType::period>) {
+      if (timeout > std::chrono::floor<Timeout>(max_left)) {
+        return TimePointType::max();  // saturacja
+      }
+    } else {
+      if (std::chrono::ceil<DurationType>(timeout) >= max_left) {
+        return TimePointType::max();  // saturacja
+      }
+    }
+    return now + std::chrono::ceil<DurationType>(timeout);
+  }
 
-  static Duration Remaining(TimePoint deadline);
+  [[nodiscard]] static bool IsExpired(const TimePointType deadline) noexcept {
+    return Now() >= deadline;
+  }
 
-  static int64_t RemainingMs(TimePoint deadline);
+  [[nodiscard]] static DurationType Remaining(const TimePointType deadline) noexcept {
+    const auto now = Now();
+    return now >= deadline ? DurationType::zero() : deadline - now;
+  }
+
+  [[nodiscard]] static Milliseconds RemainingMs(const TimePointType deadline) noexcept {
+    return std::chrono::ceil<Milliseconds>(Remaining(deadline));
+  }
 
   template <typename Rep, typename Period>
-  static void WaitRemaining(const TimePoint start,
+  static void WaitRemaining(const TimePointType start,
                             const std::chrono::duration<Rep, Period> period,
                             const std::stop_token& token) {
     const auto elapsed = ElapsedSince(start);
@@ -66,6 +100,8 @@ class TimerDriver {
     }
   }
 };
+
+using TimerDriver = BasicTimerDriver<Clock>;
 
 }  // namespace clock
 }  // namespace core

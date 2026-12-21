@@ -20,6 +20,7 @@
 #include <thread>  // NOLINT
 #include "bindings/common/shm/shm_skeleton.h"
 #include "bindings/common/shm/shm_proxy.h"
+#include "core/clock/timer_driver.hpp"
 #include "core/timestamp/Itimestamp_driver.h"
 #include "ara/log/logging_menager.h"
 namespace srp {
@@ -28,7 +29,7 @@ namespace timestamp {
 
 class TimestampController : public ITimestampController {
  public:
-  using Clock = std::function<std::chrono::steady_clock::time_point()>;
+  using Clock = std::function<clock::TimePoint()>;
   static constexpr std::chrono::milliseconds kAttachRetryPeriod{5000};
   static constexpr auto kInstanceName = "TIMESTAMP";
 
@@ -40,7 +41,7 @@ class TimestampController : public ITimestampController {
   const Clock clock_;
   std::mutex mtx_;  // guards proxy_, attached_ and last_attempt_ (reads from several threads)
   bool attached_{false};
-  std::optional<std::chrono::steady_clock::time_point> last_attempt_;
+  std::optional<clock::TimePoint> last_attempt_;
   bool AttachLocked();
 
  protected:
@@ -52,7 +53,7 @@ class TimestampController : public ITimestampController {
   int64_t GetDeltaTime(const int64_t now, const int64_t previous) override;
   bool Init() override;
   explicit TimestampController(std::chrono::milliseconds retry_period = kAttachRetryPeriod,
-                               Clock clock = std::chrono::steady_clock::now,
+                               Clock clock = clock::TimerDriver::Now,
                                const std::string& instance = kInstanceName);
 };
 

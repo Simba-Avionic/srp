@@ -251,8 +251,9 @@ int EnvServiceFc::Run(const std::stop_token& token) {
         } else {
             ara::log::LogWarn() << "dont receive new data";
         }
-        ara::log::LogDebug() << "loop taken:"
-                             << core::clock::TimerDriver::ElapsedMsSince(start) << "ms";
+        const auto elapsed_ms = std::chrono::duration_cast<core::clock::Milliseconds>(
+            core::clock::TimerDriver::ElapsedSince(start)).count();
+        ara::log::LogDebug() << "loop taken:" << elapsed_ms << "ms";
         core::clock::TimerDriver::WaitRemaining(
             start, core::clock::Milliseconds(kBME280_delay_ms), token);  // 1 Hz
     }

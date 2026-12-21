@@ -238,8 +238,9 @@ void EnvService::GenericPressureLoop(
             ara::log::LogWarn() << "Don't receive new " << label;
         }
 
-        ara::log::LogDebug() << label << " loop taken: "
-                             << core::clock::TimerDriver::ElapsedMsSince(start) << "ms";
+        const auto elapsed_ms = std::chrono::duration_cast<core::clock::Milliseconds>(
+            core::clock::TimerDriver::ElapsedSince(start)).count();
+        ara::log::LogDebug() << label << " loop taken: " << elapsed_ms << "ms";
 
         core::clock::TimerDriver::WaitRemaining(start, delay, token);
     }
