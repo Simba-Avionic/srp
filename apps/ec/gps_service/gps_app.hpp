@@ -8,8 +8,8 @@
  * @copyright Copyright (c) 2024
  * 
  */
-#ifndef APPS_FC_GPS_SERVICE_GPS_APP_HPP_
-#define APPS_FC_GPS_SERVICE_GPS_APP_HPP_
+#ifndef APPS_EC_GPS_SERVICE_GPS_APP_HPP_
+#define APPS_EC_GPS_SERVICE_GPS_APP_HPP_
 
 #include <string>
 #include <unordered_map>
@@ -73,4 +73,4 @@ class GPSApp final : public ara::exec::AdaptiveApplication {
 }  // namespace srp
 
 
-#endif  // APPS_FC_GPS_SERVICE_GPS_APP_HPP_
+#endif  // APPS_EC_GPS_SERVICE_GPS_APP_HPP_

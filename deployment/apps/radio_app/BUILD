@@ -8,7 +8,7 @@ filegroup(
         "app_config.json",
         "//deployment/system_definition/someip/radio_service:service_someipy",
         "//deployment/apps/env_service:instance",
-        "//deployment/apps/fc/gps_app:instance",
+        "//deployment/apps/gps_app:instance",
         "//deployment/apps/prim_service:instance",
         "//deployment/apps/engine_app:instance",
         "//deployment/apps/servo_service:instance",
