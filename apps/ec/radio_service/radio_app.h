@@ -28,13 +28,14 @@
 #include "apps/ec/radio_service/radio_controller.hpp"
 #include "apps/ec/radio_service/gs_hb_guider.hpp"
 #include "apps/ec/radio_service/state_change_approver.h"
+#include "core/clock/timer_driver.hpp"
 #include "core/onTimerCallback/onTimer.hpp"
 
 
 namespace srp {
 namespace apps {
 using RocketState_t = core::rocketState::RocketState_t;
-using timepoint = std::chrono::steady_clock::time_point;
+using timepoint = core::clock::TimePoint;
 
 class RadioApp : public ara::exec::AdaptiveApplication {
  private:

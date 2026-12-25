@@ -17,6 +17,7 @@
 #include <sstream>
 #include <iomanip>
 
+#include "core/clock/timer_driver.hpp"
 #include "core/common/condition.h"
 #include "core/json/json_parser.h"
 #include "ara/log/log.h"
@@ -189,7 +190,7 @@ void SecEnvService::GenericPressureLoop(
             auto& eventIpc,
             auto& eventUdp) {
     while (!token.stop_requested()) {
-        auto start = std::chrono::steady_clock::now();
+        const auto start = core::clock::TimerDriver::Now();
         std::optional<float> pressValue;
         {
             std::lock_guard<std::mutex> lock(press_mtx_);
@@ -212,12 +213,7 @@ void SecEnvService::GenericPressureLoop(
             ara::log::LogWarn() << "SecEnvService: no new " << label;
         }
 
-        auto end = std::chrono::steady_clock::now();
-        auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
-
-        if (duration < delay) {
-            core::condition::wait_for(delay - duration, token);
-        }
+        core::clock::TimerDriver::WaitRemaining(start, delay, token);
     }
 }
 

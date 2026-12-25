@@ -27,6 +27,7 @@
 #include "srp/apps/MainService/MainServiceHandler.h"
 #include "srp/apps/EngineService/EngineServiceHandler.h"
 #include "srp/apps/RecoveryService/RecoveryServiceHandler.h"
+#include "core/clock/timer_driver.hpp"
 #include "srp/apps/FuelService/FuelServiceHandler.h"
 
 namespace srp {
@@ -35,7 +36,7 @@ namespace radio {
 
 using RocketState_t = core::rocketState::RocketState_t;
 using PrimerState_t = srp::primer::PrimerState_t;
-using timepoint = std::chrono::steady_clock::time_point;
+using timepoint = core::clock::TimePoint;
 
 class SomeIPController {
  private:

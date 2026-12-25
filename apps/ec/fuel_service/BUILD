@@ -23,6 +23,7 @@ cc_binary(
         ],
     deps = [
         "@srp_platform//ara/exec:adaptive_application_lib",
+        "//core/clock:clock",
         "//core/common:condition_lib",
         "//deployment/apps/fuel_service:ara",
         "//deployment/apps/fuel_service:someip_lib",

@@ -17,11 +17,12 @@
 #include <stop_token>  // NOLINT
 #include <thread>  // NOLINT
 #include <mutex>  // NOLINT
+#include "core/clock/timer_driver.hpp"
 #include "core/rocket_machine_state/rocket_state.hpp"
 namespace srp {
 namespace apps {
 namespace radio {
-using timepoint = std::chrono::steady_clock::time_point;
+using timepoint = core::clock::TimePoint;
 using RocketState_t = core::rocketState::RocketState_t;
 using GsConLossCB = std::function<void(const RocketState_t)>;
 class GSHeartbeatGuard {

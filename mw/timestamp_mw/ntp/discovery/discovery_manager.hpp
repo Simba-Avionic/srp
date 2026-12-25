@@ -20,6 +20,8 @@
 #include <cstdint>
 #include <optional>
 
+#include "core/clock/timer_driver.hpp"
+
 namespace srp {
 namespace tinyNTP {
 
@@ -36,7 +38,7 @@ struct NodeInfo {
     uint32_t ip_numeric{0};
     uint8_t ntp_class{7};
     bool holdover{true};
-    std::chrono::steady_clock::time_point last_seen{};
+    core::clock::TimePoint last_seen;
 };
 
 class DiscoveryManager {

@@ -13,6 +13,7 @@
 #include "apps/ec/logger_service/service/logger_service.hpp"
 #include "apps/ec/logger_service/service/log_filename.hpp"
 #include "ara/exec/adaptive_application.h"
+#include "core/clock/timer_driver.hpp"
 #include "core/common/condition.h"
 #include "ara/log/log.h"
 #include "ara/log/logging_menager.h"
@@ -76,7 +77,7 @@ void LoggerService::SaveLoop(const std::stop_token& token,
   bool logging_reported = false;
   try {
     while (!token.stop_requested()) {
-      const auto start = std::chrono::steady_clock::now();
+      const auto start = core::clock::TimerDriver::Now();
       auto val = timestamp->GetNewTimeStamp();
       if (!val.has_value()) {
         // brak znacznika czasu: nie krec petli na goraco, ponow po interwale
@@ -90,12 +91,8 @@ void LoggerService::SaveLoop(const std::stop_token& token,
         logging_reported = true;
       }
 
-      const auto now = std::chrono::steady_clock::now();
-      const auto elapsed = std::chrono::duration_cast<
-                  std::chrono::milliseconds>(now - start).count();
-      if (elapsed < kSave_interval) {
-        core::condition::wait_for(std::chrono::milliseconds(kSave_interval - elapsed), token);
-      }
+      core::clock::TimerDriver::WaitRemaining(
+          start, core::clock::Milliseconds(kSave_interval), token);
     }
   } catch (...) {
     writer_.Close();

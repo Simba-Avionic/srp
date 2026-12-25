@@ -10,6 +10,7 @@ cc_library(
         "@srp_platform//bindings/common/shm:shm_lib",
         "@srp_platform//ara/core:instance_specifier",
         "@srp_platform//ara/log",
+        "//core/clock:clock",
         "//core/common:core",
     ]
 )

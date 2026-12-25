@@ -26,7 +26,7 @@ namespace {
 void TimerController::Loop(const std::stop_token& token) {
     while (!token.stop_requested()) {
         uint32_t can_sleep_for_ms = kMax_sleep_time_ms;
-        auto now = std::chrono::steady_clock::now();
+        auto now = clock::TimerDriver::Now();
         std::vector<OnTimerCallback> callbacks_to_run;
         {
             std::lock_guard<std::mutex> lock(timer_mtx_);
@@ -49,16 +49,11 @@ void TimerController::Loop(const std::stop_token& token) {
                 }
             }
         }
-        const auto start_cb = std::chrono::steady_clock::now();
+        const auto start_cb = clock::TimerDriver::Now();
         for (auto& cb : callbacks_to_run) {
             cb();
         }
-        const auto end_cb = std::chrono::steady_clock::now();
-        const auto elapsed = std::chrono::duration_cast<
-                std::chrono::milliseconds>(end_cb - start_cb).count();
-        if (elapsed < can_sleep_for_ms) {
-            condition::wait_for(std::chrono::milliseconds(can_sleep_for_ms - elapsed), token);
-        }
+        clock::TimerDriver::WaitRemaining(start_cb, clock::Milliseconds(can_sleep_for_ms), token);
     }
 }
 
@@ -66,7 +61,7 @@ void TimerController::AddOnTimerCallback(OnTimerCallback callback, uint32_t Inte
     std::lock_guard<std::mutex> lock(timer_mtx_);
     OnTimerCallback_t cb = {
         .callback = callback,
-        .last_call = std::chrono::steady_clock::now(),
+        .last_call = clock::TimerDriver::Now(),
         .Interval_ms = Interval_ms};
     timers.push_back(cb);
 }

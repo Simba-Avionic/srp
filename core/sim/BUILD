@@ -4,6 +4,9 @@ cc_library(
         "sim_ctl.hpp",
         "sim_uart.hpp",
     ],
+    deps = [
+        "//core/clock:clock",
+    ],
     visibility = [
         "//core:__subpackages__",
         "//mw:__subpackages__",

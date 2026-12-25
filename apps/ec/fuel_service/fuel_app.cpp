@@ -10,6 +10,7 @@
  */
 
 #include "apps/ec/fuel_service/fuel_app.hpp"
+#include "core/clock/timer_driver.hpp"
 #include "core/common/condition.h"
 #include "ara/log/log.h"
 
@@ -199,15 +200,15 @@ int FuelApp::Run(const std::stop_token& token) {
     ara::log::LogInfo() << "FuelApp: Running Main Loop";
 
     std::unordered_map<uint8_t, RefuelingState_t> last_states;
-    auto last_broadcast = std::chrono::steady_clock::now();
+    auto last_broadcast = core::clock::TimerDriver::Now();
 
-    auto checkInterval = std::chrono::milliseconds(kCheckInterval);
-    auto broadcastInterval = std::chrono::milliseconds(kBroadcastInterval);
+    auto checkInterval = core::clock::Milliseconds(kCheckInterval);
+    auto broadcastInterval = core::clock::Milliseconds(kBroadcastInterval);
 
     while (!token.stop_requested()) {
         core::condition::wait_for(checkInterval, token);
 
-        auto now = std::chrono::steady_clock::now();
+        auto now = core::clock::TimerDriver::Now();
 
         bool time_to_broadcast = (now - last_broadcast) >= broadcastInterval;
         bool state_changed = false;

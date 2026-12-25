@@ -17,6 +17,7 @@
 #include <vector>
 
 #include "mw/i2c_service/controller/24lc32at/controller.hpp"
+#include "core/clock/timer_driver.hpp"
 #include "core/common/error_code.h"
 
 namespace srp {
@@ -81,9 +82,9 @@ std::vector<uint8_t> EEPROM24LC32AT::GenerateAddressBytes(uint16_t address) cons
 
 core::ErrorCode EEPROM24LC32AT::WaitForWriteCycle() const {
   const auto address_bytes = GenerateAddressBytes(0);
-  const auto deadline = std::chrono::steady_clock::now() +
-                        std::chrono::milliseconds(WRITE_CYCLE_POLL_TIMEOUT_MS);
-  while (std::chrono::steady_clock::now() < deadline) {
+  const auto deadline = core::clock::TimerDriver::DeadlineFromNow(
+      core::clock::Milliseconds(WRITE_CYCLE_POLL_TIMEOUT_MS));
+  while (!core::clock::TimerDriver::IsExpired(deadline)) {
     if (this->i2c_ != nullptr &&
         this->i2c_->Write(device_address_, address_bytes) == core::ErrorCode::kOk) {
       return core::ErrorCode::kOk;

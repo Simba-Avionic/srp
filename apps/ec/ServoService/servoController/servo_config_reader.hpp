@@ -20,13 +20,14 @@
 #include <algorithm>
 #include <string>
 
+#include "core/clock/timer_driver.hpp"
 #include "core/json/json_parser.h"
 #include "ara/log/log.h"
 #include "apps/ec/ServoService/servoController/servo_state.hpp"
 
 namespace srp {
 namespace service {
-using Clock = std::chrono::steady_clock;
+using Clock = core::clock::Clock;
 
 struct ServoRuntimeConfig {
   using timepoint = Clock::time_point;
@@ -146,8 +147,8 @@ class ConfigReader {
         }
 
         if (state == ToRaw(ServoState::kOpen)) {
-            auto new_closing_time = Clock::now();
-            new_closing_time += std::chrono::milliseconds(it->second.auto_closing);
+            const auto new_closing_time = core::clock::TimerDriver::DeadlineFromNow(
+                core::clock::Milliseconds(it->second.auto_closing));
             it->second.open_time_end = std::max(it->second.open_time_end, new_closing_time);
         }
         return true;

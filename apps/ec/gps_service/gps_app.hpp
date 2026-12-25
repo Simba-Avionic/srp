@@ -23,13 +23,14 @@
 #include "ara/exec/adaptive_application.h"
 #include "srp/apps/GPSServiceSkeleton.h"
 
+#include "core/clock/timer_driver.hpp"
 #include "core/uart/uart_driver.hpp"
 #include "core/gps/nmea.hpp"
 #include "mw/gpio_server/controller/gpio_controller.hpp"
 
 namespace srp {
 namespace apps {
-using timepoint = std::chrono::steady_clock::time_point;
+using timepoint = core::clock::TimePoint;
 using GPSDataVariant = std::variant<GPSDataStructure, GPSRMCDataStructure, GPSVTGDataStructure>;
 
 class GPSApp final : public ara::exec::AdaptiveApplication {

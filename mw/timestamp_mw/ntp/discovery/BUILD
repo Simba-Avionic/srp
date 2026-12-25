@@ -7,6 +7,7 @@ cc_library(
         "discovery_manager.hpp",
     ],
     deps = [
+        "//core/clock:clock",
         "//core/common:condition_lib",
         "@srp_platform//ara/log",
     ],
